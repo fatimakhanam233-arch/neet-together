@@ -1451,11 +1451,6 @@ window.subscribeLiveLocation = function () {
     studyDB().removeChannel(window.studyLocationChannel);
   }
 
-  window.studyLocationChannel = studyDB()
-    .channel("live-location-" + STATE.room.id)
-    .on(
-      "postgres_changes",
-
 /* =========================================
    NEET TOGETHER ♡
    COMPLETE STREAK + LIVE LOCATION MODULE
