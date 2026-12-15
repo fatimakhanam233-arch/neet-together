@@ -1185,3 +1185,282 @@ window.addEventListener('unhandledrejection', event => {
 });
 
 console.log('NEET Together app.js loaded successfully ♡');
+/* =====================================
+   NEET TOGETHER ♡
+   STUDY STREAK + LIVE LOCATION
+===================================== */
+
+window.studyLocationWatch = null;
+window.studyLocationChannel = null;
+
+const studyDB = () => window.sb;
+
+function studyToday() {
+  const d = new Date();
+  return [
+    d.getFullYear(),
+    String(d.getMonth() + 1).padStart(2, "0"),
+    String(d.getDate()).padStart(2, "0")
+  ].join("-");
+}
+
+// =====================================
+// STUDY STREAKS
+// =====================================
+
+window.recordStudyMinutes = async function (minutes) {
+  const user = STATE.user;
+  const room = STATE.room;
+  const db = studyDB();
+
+  if (!user || !room || !db) return;
+
+  const today = studyToday();
+
+  const { data, error } = await db
+    .from("study_days")
+    .select("study_minutes")
+    .eq("room_id", room.id)
+    .eq("user_id", user.id)
+    .eq("study_date", today)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Study streak:", error);
+    return;
+  }
+
+  const total = (data?.study_minutes || 0) + minutes;
+
+  const { error: saveError } = await db
+    .from("study_days")
+    .upsert({
+      room_id: room.id,
+      user_id: user.id,
+      study_date: today,
+      study_minutes: total
+    }, {
+      onConflict: "room_id,user_id,study_date"
+    });
+
+  if (saveError) console.error(saveError);
+  await window.loadStudyStreak();
+};
+
+window.loadStudyStreak = async function () {
+  const user = STATE.user;
+  const room = STATE.room;
+  const db = studyDB();
+
+  if (!user || !room || !db) return null;
+
+  const { data, error } = await db
+    .from("study_days")
+    .select("study_date,study_minutes")
+    .eq("room_id", room.id)
+    .eq("user_id", user.id)
+    .order("study_date", { ascending: false });
+
+  if (error) {
+    console.error(error);
+    return null;
+  }
+
+  const completed = (data || [])
+    .filter(x => x.study_minutes >= 60)
+    .map(x => x.study_date);
+
+  const today = studyToday();
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+
+  const yesterdayKey = [
+    yesterday.getFullYear(),
+    String(yesterday.getMonth() + 1).padStart(2, "0"),
+    String(yesterday.getDate()).padStart(2, "0")
+  ].join("-");
+
+  let streak = 0;
+  let cursor = completed.includes(today)
+    ? new Date(today + "T12:00:00")
+    : completed.includes(yesterdayKey)
+      ? new Date(yesterdayKey + "T12:00:00")
+      : null;
+
+  while (cursor) {
+    const key = [
+      cursor.getFullYear(),
+      String(cursor.getMonth() + 1).padStart(2, "0"),
+      String(cursor.getDate()).padStart(2, "0")
+    ].join("-");
+
+    if (!completed.includes(key)) break;
+
+    streak++;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+
+  return {
+    currentStreak: streak,
+    completedDays: completed,
+    totalDays: completed.length
+  };
+};
+
+// =====================================
+// LIVE LOCATION SHARING
+// =====================================
+
+window.startLiveLocation = async function () {
+  if (!navigator.geolocation) {
+    alert("Location is not supported by this browser.");
+    return;
+  }
+
+  if (!STATE.user || !STATE.room) {
+    alert("Please join your study room first.");
+    return;
+  }
+
+  if (!window.isSecureContext) {
+    alert("Live location requires HTTPS.");
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    async () => {
+      if (window.studyLocationWatch !== null) {
+        navigator.geolocation.clearWatch(
+          window.studyLocationWatch
+        );
+      }
+
+      window.studyLocationWatch =
+        navigator.geolocation.watchPosition(
+          async position => {
+            const { latitude, longitude } = position.coords;
+
+            const { error } = await studyDB()
+              .from("live_locations")
+              .upsert({
+                room_id: STATE.room.id,
+                user_id: STATE.user.id,
+                latitude,
+                longitude,
+                sharing: true,
+                updated_at: new Date().toISOString()
+              }, {
+                onConflict: "room_id,user_id"
+              });
+
+            if (error) console.error(error);
+          },
+          error => {
+            console.error("Location error:", error);
+            alert("Location update failed. Check permissions.");
+          },
+          {
+            enableHighAccuracy: true,
+            maximumAge: 5000,
+            timeout: 15000
+          }
+        );
+
+      await window.loadPartnerLiveLocation();
+    },
+    error => {
+      alert("Please allow location permission to continue.");
+      console.error(error);
+    },
+    { enableHighAccuracy: true, timeout: 15000 }
+  );
+};
+
+window.stopLiveLocation = async function () {
+  if (window.studyLocationWatch !== null) {
+    navigator.geolocation.clearWatch(
+      window.studyLocationWatch
+    );
+    window.studyLocationWatch = null;
+  }
+
+  if (!STATE.user || !STATE.room) return;
+
+  const { error } = await studyDB()
+    .from("live_locations")
+    .update({
+      sharing: false,
+      latitude: null,
+      longitude: null,
+      updated_at: new Date().toISOString()
+    })
+    .eq("room_id", STATE.room.id)
+    .eq("user_id", STATE.user.id);
+
+  if (error) console.error(error);
+};
+
+window.loadPartnerLiveLocation = async function () {
+  if (!STATE.user || !STATE.room) return [];
+
+  const { data, error } = await studyDB()
+    .from("live_locations")
+    .select("*")
+    .eq("room_id", STATE.room.id)
+    .eq("sharing", true)
+    .neq("user_id", STATE.user.id);
+
+  if (error) {
+    console.error(error);
+    return [];
+  }
+
+  return data || [];
+};
+
+// =====================================
+// REALTIME PARTNER LOCATION
+// =====================================
+
+window.subscribeLiveLocation = function () {
+  if (!STATE.room || !STATE.user) return;
+
+  if (window.studyLocationChannel) {
+    studyDB().removeChannel(window.studyLocationChannel);
+  }
+
+  window.studyLocationChannel = studyDB()
+    .channel("live-location-" + STATE.room.id)
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "live_locations",
+        filter: "room_id=eq." + STATE.room.id
+      },
+      async () => {
+        const locations =
+          await window.loadPartnerLiveLocation();
+
+        window.renderPartnerLocation?.(locations);
+      }
+    )
+    .subscribe();
+};
+
+// =====================================
+// GOOGLE MAPS LINK
+// =====================================
+
+window.openStudyMap = function (latitude, longitude) {
+  if (!Number.isFinite(latitude) ||
+      !Number.isFinite(longitude)) return;
+
+  window.open(
+    "https://www.google.com/maps?q=" +
+    latitude + "," + longitude,
+    "_blank",
+    "noopener"
+  );
+};
