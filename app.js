@@ -29,13 +29,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   try {
     await ensureSupabase();
     const { data: { session } } = await sb.auth.getSession();
-    if (session?.user) {
-      STATE.user = session.user;
-      await bootStudyRoom();
-    }
-  } catch (err) {
-    showToast('Connecting error: ' + err.message);
-  }
+    if (session?.user) { STATE.user = session.user; await bootStudyRoom(); }
+  } catch (err) { showToast('Connecting error: ' + err.message); }
 });
 
 window.switchAuthTab = function (tab) {
@@ -59,7 +54,7 @@ window.handleLogin = async function (e) {
 
 window.handleRegister = async function (e) {
   e.preventDefault();
-  showToast('Creating your private space... ✦');
+  showToast('Creating private space... ✦');
   await ensureSupabase();
   const invite = document.getElementById('reg-invite').value.trim();
   const name = document.getElementById('reg-name').value.trim();
@@ -67,19 +62,12 @@ window.handleRegister = async function (e) {
   const email = document.getElementById('reg-email').value.trim();
   const password = document.getElementById('reg-password').value;
   const tz = role === 'ksa' ? 'Asia/Riyadh' : 'Asia/Kolkata';
-
   const { data, error } = await sb.auth.signUp({ email, password });
   if (error) return showToast(error.message);
   if (!data.session) return showToast('Sign up done! Now Sign In.');
-
   STATE.user = data.user;
-  const { error: joinErr } = await sb.rpc('join_private_room', {
-    p_invite_code: invite, p_display_name: name, p_timezone: tz, p_role: role
-  });
-  if (joinErr) {
-    await sb.auth.signOut();
-    return showToast(joinErr.message);
-  }
+  const { error: joinErr } = await sb.rpc('join_private_room', { p_invite_code: invite, p_display_name: name, p_timezone: tz, p_role: role });
+  if (joinErr) { await sb.auth.signOut(); return showToast(joinErr.message); }
   await bootStudyRoom();
   await loadDefaultScheduleForMe(true);
 };
@@ -87,16 +75,12 @@ window.handleRegister = async function (e) {
 window.handlePasswordReset = async function (e) {
   e.preventDefault();
   await ensureSupabase();
-  const email = document.getElementById('reset-email').value.trim();
-  const { error } = await sb.auth.resetPasswordForEmail(email);
-  if (error) return showToast(error.message);
-  showToast('Password reset email sent ♡');
+  const { error } = await sb.auth.resetPasswordForEmail(document.getElementById('reset-email').value.trim());
+  showToast(error ? error.message : 'Password reset email sent ♡');
 };
 
 window.handleLogout = async function () {
-  if (STATE.me) {
-    await sb.from('profiles').update({ study_status: 'Offline', last_active: new Date().toISOString() }).eq('id', STATE.me.id);
-  }
+  if (STATE.me) await sb.from('profiles').update({ study_status: 'Offline', last_active: new Date().toISOString() }).eq('id', STATE.me.id);
   await sb.auth.signOut();
   location.reload();
 };
@@ -104,11 +88,7 @@ window.handleLogout = async function () {
 async function bootStudyRoom() {
   const { data: member } = await sb.from('room_members').select('room_id').eq('user_id', STATE.user.id).maybeSingle();
 
-if (!member) {
-    showToast('Account not linked to room yet. Use Invite Join.');
-    await sb.auth.signOut();
-    return;
-  }
+if (!member) { showToast('Account not linked to room yet. Use Invite Join.'); await sb.auth.signOut(); return; }
   document.getElementById('auth-view').classList.add('hidden');
   document.getElementById('app-shell').classList.remove('hidden');
   await sb.from('profiles').update({ study_status: 'Studying ♡', last_active: new Date().toISOString() }).eq('id', STATE.user.id);
@@ -117,39 +97,23 @@ if (!member) {
 }
 
 async function refreshAllData() {
-  const [
-    { data: room }, { data: profiles }, { data: schedules }, { data: attendance },
-    { data: tasks }, { data: chapters }, { data: progress }, { data: tests },
-    { data: focus }, { data: messages }, { data: wellness }
-  ] = await Promise.all([
-    sb.from('rooms').select('*').single(),
-    sb.from('profiles').select('*'),
-    sb.from('schedules').select('*').order('start_time'),
-    sb.from('attendance').select('*'),
-    sb.from('tasks').select('*').order('created_at', { ascending: false }),
-    sb.from('chapters').select('*').order('order_index'),
-    sb.from('chapter_progress').select('*'),
-    sb.from('test_results').select('*').order('test_date', { ascending: false }),
+  const [r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11] = await Promise.all([
+    sb.from('rooms').select('*').single(), sb.from('profiles').select('*'),
+    sb.from('schedules').select('*').order('start_time'), sb.from('attendance').select('*'),
+    sb.from('tasks').select('*').order('created_at', { ascending: false }), sb.from('chapters').select('*').order('order_index'),
+    sb.from('chapter_progress').select('*'), sb.from('test_results').select('*').order('test_date', { ascending: false }),
     sb.from('focus_sessions').select('*').order('created_at', { ascending: false }),
-    sb.from('messages').select('*').order('created_at', { ascending: true }).limit(100),
-    sb.from('daily_wellness').select('*')
+    sb.from('messages').select('*').order('created_at', { ascending: true }).limit(100), sb.from('daily_wellness').select('*')
   ]);
-
-  STATE.room = room;
-  STATE.me = profiles?.find((p) => p.id === STATE.user.id);
-  STATE.partner = profiles?.find((p) => p.id !== STATE.user.id) || null;
-  STATE.schedules = schedules || [];
-  STATE.attendance = attendance || [];
-  STATE.tasks = tasks || [];
-  STATE.chapters = chapters || [];
-  STATE.progress = progress || [];
-  STATE.tests = tests || [];
-  STATE.focus = focus || [];
-  STATE.messages = messages || [];
-  STATE.wellness = wellness || [];
+  STATE.room = r1.data; STATE.me = r2.data?.find((p) => p.id === STATE.user.id);
+  STATE.partner = r2.data?.find((p) => p.id !== STATE.user.id) || null;
+  STATE.schedules = r3.data  []; STATE.attendance = r4.data  []; STATE.tasks = r5.data || [];
+  STATE.chapters = r6.data  []; STATE.progress = r7.data  []; STATE.tests = r8.data || [];
+  STATE.focus = r9.data  []; STATE.messages = r10.data  []; STATE.wellness = r11.data || [];
   if (!STATE.viewTz && STATE.me) STATE.viewTz = STATE.me.timezone;
-
-  updateUnreadBadge();
+  const unread = STATE.messages.filter((m) => m.sender_id !== STATE.me?.id && !m.is_read).length;
+  const badge = document.getElementById('unread-badge');
+  if (badge) { badge.textContent = unread; badge.classList.toggle('hidden', unread === 0); }
   renderCurrentRoute();
 }
 
@@ -163,19 +127,9 @@ function subscribeRealtime() {
     .subscribe();
 }
 
-function updateUnreadBadge() {
-  const unread = STATE.messages.filter((m) => m.sender_id !== STATE.me?.id && !m.is_read).length;
-  const badge = document.getElementById('unread-badge');
-  if (!badge) return;
-  badge.textContent = unread;
-  badge.classList.toggle('hidden', unread === 0);
-}
-
 window.navigateTo = async function (route) {
   STATE.route = route;
-  document.querySelectorAll('.nav-item, .bnav-item').forEach((el) => {
-    el.classList.toggle('active', el.dataset.route === route);
-  });
+  document.querySelectorAll('.nav-item, .bnav-item').forEach((el) => el.classList.toggle('active', el.dataset.route === route));
   if (route === 'chat' && STATE.me) {
     await sb.from('messages').update({ is_read: true }).eq('room_id', STATE.room.id).neq('sender_id', STATE.me.id).eq('is_read', false);
     await refreshAllData();
@@ -184,64 +138,40 @@ window.navigateTo = async function (route) {
   renderCurrentRoute();
 };
 
-window.toggleMoreMenu = function () {
-  document.getElementById('more-drawer')?.classList.toggle('hidden');
-};
+window.toggleMoreMenu = function () { document.getElementById('more-drawer')?.classList.toggle('hidden'); };
 
 function renderCurrentRoute() {
   const main = document.getElementById('main-content');
   if (!main || !STATE.me) return;
-  const views = {
-    dashboard: renderDashboard, timetable: renderTimetable, planner: renderPlanner,
-    chapters: renderChapters, tests: renderTests, focus: renderFocus,
-    chat: renderChat, wellness: renderWellness, settings: renderSettings
-  };
+  const views = { dashboard: renderDashboard, timetable: renderTimetable, planner: renderPlanner, chapters: renderChapters, tests: renderTests, focus: renderFocus, chat: renderChat, wellness: renderWellness, settings: renderSettings };
   main.innerHTML = (views[STATE.route] || renderDashboard)(STATE);
-  if (STATE.route === 'chat') {
-    const box = document.getElementById('chat-messages');
-    if (box) box.scrollTop = box.scrollHeight;
-  }
+  if (STATE.route === 'chat') { const box = document.getElementById('chat-messages'); if (box) box.scrollTop = box.scrollHeight; }
 }
 
-window.toggleViewTimezone = function () {
-  STATE.viewTz = STATE.viewTz === 'Asia/Riyadh' ? 'Asia/Kolkata' : 'Asia/Riyadh';
-  renderCurrentRoute();
-};
+window.toggleViewTimezone = function () { STATE.viewTz = STATE.viewTz === 'Asia/Riyadh' ? 'Asia/Kolkata' : 'Asia/Riyadh'; renderCurrentRoute(); };
+
 window.selectScheduleDay = function (day) { STATE.selectedDay = day; renderCurrentRoute(); };
 window.loadDefaultScheduleForMe = async function (silent = false) {
   const role = STATE.me.partner_role === 'india' ? 'india' : 'ksa';
   await sb.from('schedules').delete().eq('user_id', STATE.me.id);
-  const rows = DEFAULT_SCHEDULES[role].map((item) => ({ ...item, room_id: STATE.room.id, user_id: STATE.me.id }));
-  await sb.from('schedules').insert(rows);
+  await sb.from('schedules').insert(DEFAULT_SCHEDULES[role].map((item) => ({ ...item, room_id: STATE.room.id, user_id: STATE.me.id })));
   if (!silent) showToast('Default schedule loaded ♡');
   await refreshAllData();
 };
 window.addScheduleSlot = async function (e) {
   e.preventDefault();
-  await sb.from('schedules').insert({
-    room_id: STATE.room.id, user_id: STATE.me.id,
-    day_of_week: Number(document.getElementById('sch-day').value),
-    title: document.getElementById('sch-title').value.trim(),
-    class_type: document.getElementById('sch-type').value,
-    start_time: document.getElementById('sch-start').value,
-    end_time: document.getElementById('sch-end').value,
-    source_timezone: STATE.me.timezone
-  });
-  showToast('Class added ✦');
-  await refreshAllData();
+  await sb.from('schedules').insert({ room_id: STATE.room.id, user_id: STATE.me.id, day_of_week: Number(document.getElementById('sch-day').value), title: document.getElementById('sch-title').value.trim(), class_type: document.getElementById('sch-type').value, start_time: document.getElementById('sch-start').value, end_time: document.getElementById('sch-end').value, source_timezone: STATE.me.timezone });
+  showToast('Class added ✦'); await refreshAllData();
 };
 window.deleteSchedule = async function (id) { await sb.from('schedules').delete().eq('id', id); await refreshAllData(); };
 window.markAttendance = async function (scheduleId, status) {
-  await sb.from('attendance').upsert({
-    room_id: STATE.room.id, user_id: STATE.me.id, schedule_id: scheduleId, log_date: todayISO(), status
-  }, { onConflict: 'user_id,schedule_id,log_date' });
-  showToast(Marked ${status} ♡);
-  await refreshAllData();
+  await sb.from('attendance').upsert({ room_id: STATE.room.id, user_id: STATE.me.id, schedule_id: scheduleId, log_date: todayISO(), status }, { onConflict: 'user_id,schedule_id,log_date' });
+  showToast(Marked ${status} ♡); await refreshAllData();
 };
 window.addTask = async function (e) {
   e.preventDefault();
-  await sb.from('tasks').insert({
-    room_id: STATE.room.id, created_by: STATE.me.id,
-    title: document.getElementById('task-title').value.trim(),
-    subject: document.getElementById('task-subject').value,
-    assigned_to: document.getElementById('task-assign').value,
+  await sb.from('tasks').insert({ room_id: STATE.room.id, created_by: STATE.me.id, title: document.getElementById('task-title').value.trim(), subject: document.getElementById('task-subject').value, assigned_to: document.getElementById('task-assign').value, priority: document.getElementById('task-priority').value, due_date: document.getElementById('task-due').value });
+  showToast('Task added ✨'); await refreshAllData();
+};
+window.toggleTask = async function (id, done) { await sb.from('tasks').update({ is_completed: done, completed_by: done ? STATE.me.id : null, completed_at: done ? new Date().toISOString() : null }).eq('id', id); await refreshAllData(); };
+window.deleteTask = async function (id) { await sb.from('tasks').delete().eq('id', id); await refreshAllData(); };
