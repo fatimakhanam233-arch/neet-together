@@ -182,7 +182,11 @@ window.handleLogin = async function (event) {
     alert(error.message || 'Login failed. Please try again.');
   }
 };
+const loginForm = document.getElementById('login-form');
 
+if (loginForm) {
+  loginForm.addEventListener('submit', window.handleLogin);
+}
 
 /* REGISTRATION */
 window.handleRegister = async function (event) {
