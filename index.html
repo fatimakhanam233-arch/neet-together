@@ -39,9 +39,9 @@
       </div>
 
       <div class="auth-tabs">
-        <button id="tab-login" class="auth-tab active" onclick="switchAuthTab('login')">Sign In</button>
-        <button id="tab-register" class="auth-tab" onclick="switchAuthTab('register')">Invite Join</button>
-        <button id="tab-reset" class="auth-tab" onclick="switchAuthTab('reset')">Reset</button>
+        <button type="button" id="tab-login" class="auth-tab active" onclick="showTab('login')">Sign In</button>
+        <button type="button" id="tab-register" class="auth-tab" onclick="showTab('register')">Invite Join</button>
+        <button type="button" id="tab-reset" class="auth-tab" onclick="showTab('reset')">Reset</button>
       </div>
 
       <form id="login-form" class="auth-form" onsubmit="handleLogin(event)">
@@ -85,9 +85,8 @@
     </div>
   </section>
 
-  <div id="app-shell" class="app-shell hidden">
-
-<header class="top-bar">
+<div id="app-shell" class="app-shell hidden">
+    <header class="top-bar">
       <div class="top-brand">
         <span class="serif-logo">NEET Together <span class="pink">♡</span></span>
         <span id="live-clocks" class="clock-pill">KSA --:-- • IND --:--</span>
@@ -149,6 +148,15 @@
     </div>
   </div>
 
+  <script>
+    function showTab(tab) {
+      ['login', 'register', 'reset'].forEach(function(t) {
+
+document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+        document.getElementById(t + '-form').classList.toggle('hidden', t !== tab);
+      });
+    }
+  </script>
   <script src="./config.js"></script>
   <script src="./modules.js"></script>
   <script src="./app.js"></script>
