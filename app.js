@@ -143,25 +143,46 @@ window.addEventListener('DOMContentLoaded', async () => {
 });
 
 /* LOGIN */
+
 window.handleLogin = async function (event) {
-  event.preventDefault();
+  if (event) event.preventDefault();
+
+  const email = document.getElementById('login-email')?.value.trim();
+  const password = document.getElementById('login-password')?.value;
+
+  if (!email || !password) {
+    alert('Please enter your email and password.');
+    return;
+  }
 
   try {
     await window.ensureSupabase();
 
-    const { data, error } = await db().auth.signInWithPassword({
-      email: $('login-email').value.trim(),
-      password: $('login-password').value
+    if (!window.sb) {
+      throw new Error('Supabase is not connected.');
+    }
+
+    const { data, error } = await window.sb.auth.signInWithPassword({
+      email: email,
+      password: password
     });
 
     if (error) throw error;
 
-    S.user = data.user;
-    await bootStudyRoom();
+    window.STATE.user = data.user;
+
+    if (typeof bootStudyRoom === 'function') {
+      await bootStudyRoom();
+    } else {
+      alert('Login successful, but study room could not load.');
+    }
+
   } catch (error) {
-    errorMessage(error);
+    console.error('Login error:', error);
+    alert(error.message || 'Login failed. Please try again.');
   }
 };
+
 
 /* REGISTRATION */
 window.handleRegister = async function (event) {
