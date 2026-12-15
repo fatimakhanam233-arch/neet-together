@@ -94,9 +94,7 @@
       <form
         id="login-form"
         class="auth-form"
-        window.handleLogin = async function(event) {
-};
-
+        onsubmit="window.handleLogin(event); return false;">
 
         <label>
           Email Address
@@ -422,6 +420,32 @@
   <!-- APPLICATION FILES -->
   <script src="./config.js"></script>
   <script src="./app.js?v=20261215-login-fix"></script>
+
+  <!-- LOGIN FALLBACK: works even if app.js login handler fails to attach -->
+  <script>
+    if (typeof window.handleLogin !== 'function') {
+      window.handleLogin = async function (event) {
+        if (event) event.preventDefault();
+        const button = document.querySelector('#login-form button[type="submit"]');
+        if (button) { button.disabled = true; button.textContent = 'Signing in…'; }
+        try {
+          if (typeof window.ensureSupabase !== 'function') {
+            throw new Error('Application files did not load. Refresh the page; if this continues, check that app.js and config.js are in the repository root.');
+          }
+          await window.ensureSupabase();
+          const email = document.getElementById('login-email').value.trim();
+          const password = document.getElementById('login-password').value;
+          const { data, error } = await window.sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          if (!data.session) throw new Error('Sign-in did not create a session. Please try again.');
+          location.reload();
+        } catch (err) {
+          alert(err && err.message ? err.message : String(err));
+          if (button) { button.disabled = false; button.textContent = 'Enter Study Room ♡'; }
+        }
+      };
+    }
+  </script>
 
 
   <!-- ERROR HANDLING -->
