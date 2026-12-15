@@ -17,7 +17,21 @@
   <link href="https://googleapis.com" rel="stylesheet" />
 
   <script>
-    document.write('<scr'+'ipt src="https://jsdelivr.net' + '/npm/@supabase/supabase-js@2"></scr'+'ipt>');
+    (function() {
+      var urls = [
+        'https://unpkg.com',
+        'https://jsdelivr.net'
+      ];
+      var s = document.createElement('script');
+      s.src = urls[0];
+      s.onerror = function() {
+        var s2 = document.createElement('script');
+        s2.src = urls[1];
+        document.head.appendChild(s2);
+      };
+      document.head.appendChild(s);
+    })();
+  </script>
   </script>
   <link rel="stylesheet" href="./styles.css" />
 </head>
