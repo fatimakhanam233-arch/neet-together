@@ -1,4 +1,12 @@
 
+/* =========================================
+   NEET TOGETHER ♡
+   COMPLETE APPLICATION
+========================================= */
+
+const $ = (id) => document.getElementById(id);
+const db = () => window.sb;
+
 window.STATE = {
   route: 'dashboard',
   user: null,
@@ -23,101 +31,144 @@ window.STATE = {
   timerInterval: null
 };
 
-window.showToast = function (msg) {
-  const el = document.getElementById('toast');
+const S = window.STATE;
+let realtimeChannel = null;
+
+function esc(value = '') {
+  return String(value).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;',
+    '"': '&quot;', "'": '&#39;'
+  })[c]);
+}
+
+function todayISO() {
+  const d = new Date();
+  return [
+    d.getFullYear(),
+    String(d.getMonth() + 1).padStart(2, '0'),
+    String(d.getDate()).padStart(2, '0')
+  ].join('-');
+}
+
+function showToast(message) {
+  const el = $('toast');
   if (!el) return;
-
-  el.textContent = msg;
+  el.textContent = message;
   el.classList.remove('hidden');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(
+    () => el.classList.add('hidden'), 3500
+  );
+}
+window.showToast = showToast;
 
-  clearTimeout(window._t);
-  window._t = setTimeout(() => {
-    el.classList.add('hidden');
-  }, 3500);
-};
+function errorMessage(error) {
+  console.error(error);
+  showToast(error?.message || 'Something went wrong. Please try again.');
+}
 
-// Saudi Arabia and India clocks
-setInterval(() => {
-  const el = document.getElementById('live-clocks');
+function formatDate(value) {
+  if (!value) return '—';
+  return new Date(value + 'T00:00:00').toLocaleDateString(
+    'en-IN', { day: 'numeric', month: 'short', year: 'numeric' }
+  );
+}
+
+function timeValue(value) {
+  return String(value || '').slice(0, 5);
+}
+
+function profileName(profile) {
+  return profile?.display_name || profile?.email || 'Study Partner';
+}
+
+function emptyState(message) {
+  return `<div class="sub-card muted-text">${esc(message)}</div>`;
+}
+
+function card(title, content, extra = '') {
+  return `<section class="card">
+    <div class="flex-between">
+      <h2 class="serif-subtitle">${title}</h2>${extra}
+    </div>
+    ${content}
+  </section>`;
+}
+
+function progressBar(percent) {
+  const p = Math.max(0, Math.min(100, Number(percent) || 0));
+  return `<div class="progress-track">
+    <div class="progress-fill" style="width:${p}%"></div>
+  </div>`;
+}
+
+/* CLOCKS */
+function updateClocks() {
+  const el = $('live-clocks');
   if (!el) return;
 
   const now = new Date();
-
-  const saudi = now.toLocaleTimeString('en-US', {
-    timeZone: 'Asia/Riyadh',
-    hour: '2-digit',
-    minute: '2-digit'
+  const ksa = now.toLocaleTimeString('en-US', {
+    timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit'
   });
-
   const india = now.toLocaleTimeString('en-US', {
-    timeZone: 'Asia/Kolkata',
-    hour: '2-digit',
-    minute: '2-digit'
+    timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit'
   });
+  el.textContent = `🇸🇦 ${ksa} • 🇮🇳 ${india}`;
+}
+setInterval(updateClocks, 1000);
+updateClocks();
 
-  el.textContent = `🇸🇦 ${saudi} • 🇮🇳 ${india}`;
-}, 1000);
-
-
-// Check existing login session
+/* AUTH INITIALIZATION */
 window.addEventListener('DOMContentLoaded', async () => {
   try {
-    await ensureSupabase();
+    await window.ensureSupabase();
 
-    const { data, error } = await sb.auth.getSession();
-
+    const { data, error } = await db().auth.getSession();
     if (error) throw error;
 
     if (data.session?.user) {
-      STATE.user = data.session.user;
+      S.user = data.session.user;
       await bootStudyRoom();
     }
   } catch (error) {
-    showToast(error.message);
+    errorMessage(error);
   }
 });
 
-
-// LOGIN
-window.handleLogin = async function (e) {
-  e.preventDefault();
+/* LOGIN */
+window.handleLogin = async function (event) {
+  event.preventDefault();
 
   try {
-    showToast('Entering study room... ♡');
+    await window.ensureSupabase();
 
-    await ensureSupabase();
-
-    const { data, error } = await sb.auth.signInWithPassword({
-      email: document.getElementById('login-email').value.trim(),
-      password: document.getElementById('login-password').value
+    const { data, error } = await db().auth.signInWithPassword({
+      email: $('login-email').value.trim(),
+      password: $('login-password').value
     });
 
     if (error) throw error;
 
-    STATE.user = data.user;
-
+    S.user = data.user;
     await bootStudyRoom();
-
   } catch (error) {
-    showToast(error.message);
+    errorMessage(error);
   }
 };
 
-
-// REGISTER
-window.handleRegister = async function (e) {
-  e.preventDefault();
+/* REGISTRATION */
+window.handleRegister = async function (event) {
+  event.preventDefault();
 
   try {
-    showToast('Creating private space... ✦');
+    await window.ensureSupabase();
 
-    await ensureSupabase();
+    const role = $('reg-role').value;
 
-    const role = document.getElementById('reg-role').value;
-
-    const { data, error } = await sb.auth.signUp({
-      email: document.getElementById('reg-email').value.trim(),
-      password: document.getElementById('reg-password').value
+    const { data, error } = await db().auth.signUp({
+      email: $('reg-email').value.trim(),
+      password: $('reg-password').value
     });
 
     if (error) throw error;
@@ -127,154 +178,181 @@ window.handleRegister = async function (e) {
       return;
     }
 
-    STATE.user = data.user;
-
     if (!data.session) {
-      showToast('Check your email to confirm your account first.');
+      showToast('Confirm your email, then sign in. Room joining may need to be completed after confirmation.');
       return;
     }
 
-    const { error: joinErr } = await sb.rpc('join_private_room', {
-      p_invite_code: document.getElementById('reg-invite').value.trim(),
-      p_display_name: document.getElementById('reg-name').value.trim(),
+    S.user = data.user;
+
+    const { error: joinError } = await db().rpc('join_private_room', {
+      p_invite_code: $('reg-invite').value.trim(),
+      p_display_name: $('reg-name').value.trim(),
       p_timezone: role === 'ksa' ? 'Asia/Riyadh' : 'Asia/Kolkata',
       p_role: role
     });
 
-    if (joinErr) throw joinErr;
+    if (joinError) throw joinError;
 
     await bootStudyRoom();
-    await loadDefaultScheduleForMe(true);
 
+    if (S.me && S.room) {
+      await window.loadDefaultScheduleForMe(true);
+    }
   } catch (error) {
-    showToast(error.message);
+    errorMessage(error);
   }
 };
 
-
-// PASSWORD RESET
-window.handlePasswordReset = async function (e) {
-  e.preventDefault();
+/* PASSWORD RESET */
+window.handlePasswordReset = async function (event) {
+  event.preventDefault();
 
   try {
-    await ensureSupabase();
-
-    const { error } = await sb.auth.resetPasswordForEmail(
-      document.getElementById('reset-email').value.trim()
+    const { error } = await db().auth.resetPasswordForEmail(
+      $('reset-email').value.trim()
     );
-
     if (error) throw error;
-
     showToast('Password reset email sent ♡');
-
   } catch (error) {
-    showToast(error.message);
+    errorMessage(error);
   }
 };
 
-
-// LOGOUT
+/* LOGOUT */
 window.handleLogout = async function () {
   try {
-    if (STATE.me) {
-      await sb.from('profiles')
-        .update({ study_status: 'Offline' })
-        .eq('id', STATE.me.id);
+    if (S.me) {
+      await db().from('profiles')
+        .update({
+          study_status: 'Offline',
+          last_active: new Date().toISOString()
+        })
+        .eq('id', S.user.id);
     }
 
-    await sb.auth.signOut();
-    location.reload();
+    if (realtimeChannel) {
+      await db().removeChannel(realtimeChannel);
+      realtimeChannel = null;
+    }
 
+    await db().auth.signOut();
+    location.reload();
   } catch (error) {
-    showToast(error.message);
+    errorMessage(error);
   }
 };
 
-
-// OPEN STUDY ROOM
+/* OPEN STUDY ROOM */
 async function bootStudyRoom() {
-  const { data: member, error } = await sb
+  const { data: membership, error } = await db()
     .from('room_members')
     .select('room_id')
-    .eq('user_id', STATE.user.id)
+    .eq('user_id', S.user.id)
     .maybeSingle();
 
-  if (error) {
-    showToast(error.message);
+  if (error) throw error;
+
+  if (!membership) {
+    showToast('Your account is not linked to a study room.');
+    await db().auth.signOut();
     return;
   }
 
-  if (!member) {
-    showToast('Account not linked to room.');
-    await sb.auth.signOut();
-    return;
-  }
+  const { data: room, error: roomError } = await db()
+    .from('rooms')
+    .select('*')
+    .eq('id', membership.room_id)
+    .maybeSingle();
 
-  document.getElementById('auth-view').classList.add('hidden');
-  document.getElementById('app-shell').classList.remove('hidden');
+  if (roomError) throw roomError;
+  if (!room) throw new Error('Study room not found.');
 
-  await sb.from('profiles')
-    .update({
-      study_status: 'Studying ♡',
-      last_active: new Date().toISOString()
-    })
-    .eq('id', STATE.user.id);
+  S.room = room;
+
+  $('auth-view')?.classList.add('hidden');
+  $('app-shell')?.classList.remove('hidden');
+
+  await db().from('profiles').update({
+    study_status: 'Studying ♡',
+    last_active: new Date().toISOString()
+  }).eq('id', S.user.id);
 
   await refreshAllData();
 
-  sb.channel('neet-sync')
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public' },
-      () => refreshAllData()
-    )
+  if (realtimeChannel) {
+    await db().removeChannel(realtimeChannel);
+  }
+
+  realtimeChannel = db()
+    .channel('neet-together-room')
+    .on('postgres_changes', {
+      event: '*', schema: 'public'
+    }, () => refreshAllData().catch(console.error))
     .subscribe();
 }
 
-
-// REFRESH DATABASE DATA
+/* LOAD ALL ROOM DATA */
 async function refreshAllData() {
-  const [
-    r1, r2, r3, r4, r5, r6,
-    r7, r8, r9, r10, r11
-  ] = await Promise.all([
-    sb.from('rooms').select('*').single(),
-    sb.from('profiles').select('*'),
-    sb.from('schedules').select('*').order('start_time'),
-    sb.from('attendance').select('*'),
-    sb.from('tasks').select('*').order('created_at', { ascending: false }),
-    sb.from('chapters').select('*').order('order_index'),
-    sb.from('chapter_progress').select('*'),
-    sb.from('test_results').select('*').order('test_date', { ascending: false }),
-    sb.from('focus_sessions').select('*').order('created_at', { ascending: false }),
-    sb.from('messages').select('*').order('created_at', { ascending: true }).limit(100),
-    sb.from('daily_wellness').select('*')
+  if (!S.room || !S.user) return;
+
+  const roomId = S.room.id;
+
+  const requests = await Promise.all([
+    db().from('profiles').select('*'),
+    db().from('schedules').select('*')
+      .eq('room_id', roomId).order('start_time'),
+    db().from('attendance').select('*')
+      .eq('room_id', roomId).order('log_date', { ascending: false }),
+    db().from('tasks').select('*')
+      .eq('room_id', roomId).order('created_at', { ascending: false }),
+    db().from('chapters').select('*')
+      .eq('room_id', roomId).order('order_index'),
+    db().from('chapter_progress').select('*')
+      .eq('room_id', roomId),
+    db().from('test_results').select('*')
+      .eq('room_id', roomId).order('test_date', { ascending: false }),
+    db().from('focus_sessions').select('*')
+      .eq('room_id', roomId).order('created_at', { ascending: false }),
+    db().from('messages').select('*')
+      .eq('room_id', roomId).order('created_at', { ascending: true }).limit(100),
+    db().from('daily_wellness').select('*')
+      .eq('room_id', roomId).eq('log_date', todayISO())
   ]);
 
-  STATE.room = r1.data;
-  STATE.me = r2.data?.find(p => p.id === STATE.user.id);
-  STATE.partner = r2.data?.find(p => p.id !== STATE.user.id) || null;
+  const [
+    profiles, schedules, attendance, tasks, chapters,
+    progress, tests, focus, messages, wellness
+  ] = requests;
 
-  STATE.schedules = r3.data || [];
-  STATE.attendance = r4.data || [];
-  STATE.tasks = r5.data || [];
-  STATE.chapters = r6.data || [];
-  STATE.progress = r7.data || [];
-  STATE.tests = r8.data || [];
-  STATE.focus = r9.data || [];
-  STATE.messages = r10.data || [];
-  STATE.wellness = r11.data || [];
-
-  if (!STATE.viewTz && STATE.me) {
-    STATE.viewTz = STATE.me.timezone;
+  for (const result of requests) {
+    if (result.error) throw result.error;
   }
 
-  const unread = STATE.messages.filter(
-    m => m.sender_id !== STATE.me?.id && !m.is_read
+  S.me = profiles.data?.find(p => p.id === S.user.id) || null;
+  S.partner = profiles.data?.find(p => p.id !== S.user.id) || null;
+
+  S.schedules = schedules.data || [];
+  S.attendance = attendance.data || [];
+  S.tasks = tasks.data || [];
+  S.chapters = chapters.data || [];
+  S.progress = progress.data || [];
+  S.tests = tests.data || [];
+  S.focus = focus.data || [];
+  S.messages = messages.data || [];
+  S.wellness = wellness.data || [];
+
+  if (!S.me) {
+    throw new Error('Your profile was not found. Check the profiles table and access policies.');
+  }
+
+  if (!S.viewTz) S.viewTz = S.me.timezone || 'Asia/Riyadh';
+
+  const unread = S.messages.filter(
+    m => m.sender_id !== S.me.id && !m.is_read
   ).length;
 
-  const badge = document.getElementById('unread-badge');
-
+  const badge = $('unread-badge');
   if (badge) {
     badge.textContent = unread;
     badge.classList.toggle('hidden', unread === 0);
@@ -283,23 +361,22 @@ async function refreshAllData() {
   renderCurrentRoute();
 }
 
-
-// NAVIGATION
+/* NAVIGATION */
 window.navigateTo = async function (route) {
-  STATE.route = route;
+  S.route = route;
 
-  document.querySelectorAll('.nav-item, .bnav-item')
-    .forEach(el => {
-      el.classList.toggle('active', el.dataset.route === route);
-    });
+  document.querySelectorAll('.nav-item, .bnav-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.route === route);
+  });
 
-  if (route === 'chat' && STATE.me && STATE.room) {
-    await sb.from('messages')
+  if (route === 'chat' && S.me && S.room) {
+    const { error } = await db().from('messages')
       .update({ is_read: true })
-      .eq('room_id', STATE.room.id)
-      .neq('sender_id', STATE.me.id)
+      .eq('room_id', S.room.id)
+      .neq('sender_id', S.me.id)
       .eq('is_read', false);
 
+    if (error) errorMessage(error);
     await refreshAllData();
     return;
   }
@@ -307,19 +384,16 @@ window.navigateTo = async function (route) {
   renderCurrentRoute();
 };
 
-
 window.toggleMoreMenu = () => {
-  document.getElementById('more-drawer')?.classList.toggle('hidden');
+  $('more-drawer')?.classList.toggle('hidden');
 };
 
-
-// RENDER CURRENT PAGE
+/* ROUTE RENDERING */
 function renderCurrentRoute() {
-  const main = document.getElementById('main-content');
+  const main = $('main-content');
+  if (!main || !S.me) return;
 
-  if (!main || !STATE.me) return;
-
-  const views = {
+  const pages = {
     dashboard: renderDashboard,
     timetable: renderTimetable,
     planner: renderPlanner,
@@ -331,195 +405,732 @@ function renderCurrentRoute() {
     settings: renderSettings
   };
 
-  main.innerHTML = (views[STATE.route] || renderDashboard)(STATE);
+  main.innerHTML = (pages[S.route] || renderDashboard)();
 
-  if (STATE.route === 'chat') {
-    const box = document.getElementById('chat-messages');
+  if (S.route === 'chat') {
+    const box = $('chat-messages');
     if (box) box.scrollTop = box.scrollHeight;
   }
 }
 
+/* DASHBOARD */
+function renderDashboard() {
+  const pending = S.tasks.filter(t => !t.is_completed).length;
+  const completed = S.tasks.filter(t => t.is_completed).length;
+  const totalChapters = S.chapters.length;
+  const revised = S.progress.filter(p =>
+    p.status === 'Revised' || p.status === 'Completed'
+  ).length;
 
-// TIMEZONE
+  const quoteList = window.MOTIVATIONAL_QUOTES || [
+    'Small steps every day bring you closer to your dream ♡'
+  ];
+  const quote = quoteList[new Date().getDate() % quoteList.length];
+
+  return `
+    <h1 class="serif-title">Welcome, ${esc(profileName(S.me))} ♡</h1>
+    <p class="muted-text">${esc(quote)}</p>
+
+    <div class="grid-2" style="margin-top:16px">
+      <div class="card">
+        <p class="muted-text">Pending Tasks</p>
+        <h2 class="serif-title">${pending}</h2>
+      </div>
+      <div class="card">
+        <p class="muted-text">Completed Tasks</p>
+        <h2 class="serif-title">${completed}</h2>
+      </div>
+      <div class="card">
+        <p class="muted-text">Total Chapters</p>
+        <h2 class="serif-title">${totalChapters}</h2>
+      </div>
+      <div class="card">
+        <p class="muted-text">Completed / Revised</p>
+        <h2 class="serif-title">${revised}</h2>
+      </div>
+    </div>
+
+    ${card('Our Study Room ♡', `
+      <div class="flex-row">
+        <div class="avatar">${esc(profileName(S.me).charAt(0).toUpperCase())}</div>
+        <div><strong>${esc(profileName(S.me))}</strong><p class="muted-text">${esc(S.me.study_status || 'Online')}</p></div>
+      </div>
+      <div class="flex-row" style="margin-top:12px">
+        <div class="avatar">${esc(profileName(S.partner).charAt(0).toUpperCase())}</div>
+        <div><strong>${esc(profileName(S.partner))}</strong><p class="muted-text">${esc(S.partner?.study_status || 'Waiting for partner')}</p></div>
+      </div>
+    `)}
+
+    ${card('Upcoming Study Tasks', renderTaskList(S.tasks.filter(t => !t.is_completed).slice(0, 5)))}
+    ${card('Quick Actions', `
+      <div class="flex-row">
+        <button class="btn-primary" onclick="navigateTo('focus')">Start Focus ♡</button>
+        <button class="btn-secondary" onclick="navigateTo('planner')">Open Planner</button>
+        <button class="btn-secondary" onclick="navigateTo('chapters')">Study Syllabus</button>
+      </div>
+    `)}
+  `;
+}
+
+/* TIMETABLE */
+function renderTimetable() {
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+  const slots = S.schedules
+    .filter(x => x.day_of_week === S.selectedDay)
+    .sort((a, b) => timeValue(a.start_time).localeCompare(timeValue(b.start_time)));
+
+  return `
+    <h1 class="serif-title">Our Timetable ♡</h1>
+    <p class="muted-text">Times are shown in ${esc(S.viewTz)}.</p>
+
+    ${card('Choose Day', `
+      <div class="flex-row">
+        ${days.map((d, i) => `
+          <button class="${i === S.selectedDay ? 'btn-primary' : 'btn-secondary'}"
+            onclick="selectScheduleDay(${i})">${d.slice(0, 3)}</button>
+        `).join('')}
+      </div>
+    `)}
+
+    ${card(days[S.selectedDay], slots.length ? slots.map(slot => `
+      <div class="sub-card" style="margin-bottom:10px">
+        <div class="flex-between">
+          <strong>${esc(slot.title)}</strong>
+          <button class="btn-danger-ghost" onclick="deleteSchedule('${slot.id}')">Delete</button>
+        </div>
+        <p class="muted-text">${esc(timeValue(slot.start_time))} – ${esc(timeValue(slot.end_time))}</p>
+        <span class="pill">${esc(slot.class_type)}</span>
+        <div class="flex-row" style="margin-top:10px">
+          <button class="btn-success" onclick="markAttendance('${slot.id}','Present')">Present</button>
+          <button class="btn-secondary" onclick="markAttendance('${slot.id}','Absent')">Absent</button>
+        </div>
+      </div>
+    `).join('') : emptyState('No classes added for this day.'))}
+
+    ${card('Add Class', `
+      <form onsubmit="addScheduleSlot(event)">
+        <label>Class name<input id="sch-title" required></label>
+        <label>Class type
+          <select id="sch-type"><option>Online</option><option>Offline</option><option>Self Study</option></select>
+        </label>
+        <label>Day
+          <select id="sch-day">${days.map((d, i) => `<option value="${i}" ${i === S.selectedDay ? 'selected' : ''}>${d}</option>`).join('')}</select>
+        </label>
+        <label>Start time<input id="sch-start" type="time" required></label>
+        <label>End time<input id="sch-end" type="time" required></label>
+        <button class="btn-primary full-width">Save Class</button>
+      </form>
+      <button class="btn-secondary" style="margin-top:10px" onclick="loadDefaultScheduleForMe(false)">Load Default Schedule</button>
+      <button class="btn-secondary" style="margin-top:10px" onclick="toggleViewTimezone()">Switch KSA / India view</button>
+    `)}
+  `;
+}
+
+/* PLANNER */
+function renderTaskList(tasks) {
+  if (!tasks.length) return emptyState('No tasks here yet. Add your first task ✨');
+
+  return tasks.map(task => `
+    <div class="sub-card" style="margin:8px 0">
+      <div class="flex-between">
+        <strong>${esc(task.title)}</strong>
+        <span class="pill ${task.priority === 'High' ? 'pink' : ''}">${esc(task.priority || 'Normal')}</span>
+      </div>
+      <p class="muted-text">${esc(task.subject || 'General')} · Due: ${formatDate(task.due_date)}</p>
+      <p class="muted-text">Assigned to: ${esc(task.assigned_to || 'Both')}</p>
+      <div class="flex-row" style="margin-top:8px">
+        <button class="btn-success" onclick="toggleTask('${task.id}',${!task.is_completed})">${task.is_completed ? 'Undo' : 'Complete'}</button>
+        <button class="btn-danger-ghost" onclick="deleteTask('${task.id}')">Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderPlanner() {
+  return `
+    <h1 class="serif-title">Study Planner ✨</h1>
+    ${card('Add a Task', `
+      <form onsubmit="addTask(event)">
+        <label>Task title<input id="task-title" required placeholder="e.g. Revise Human Physiology"></label>
+        <label>Subject
+          <select id="task-subject">
+            <option>Biology</option><option>Physics</option><option>Chemistry</option><option>Other</option>
+          </select>
+        </label>
+        <label>Assign to
+          <select id="task-assign">
+            <option value="Both">Both</option>
+            <option value="${esc(S.me.id)}">Me</option>
+            <option value="${esc(S.partner?.id || '')}">Partner</option>
+          </select>
+        </label>
+        <label>Priority
+          <select id="task-priority"><option>Normal</option><option>High</option><option>Low</option></select>
+        </label>
+        <label>Due date<input id="task-due" type="date"></label>
+        <button class="btn-primary full-width">Add Task ✦</button>
+      </form>
+    `)}
+    ${card('Pending Tasks', renderTaskList(S.tasks.filter(t => !t.is_completed)))}
+    ${card('Completed Tasks', renderTaskList(S.tasks.filter(t => t.is_completed)))}
+  `;
+}
+
+/* SYLLABUS */
+function renderChapters() {
+  const subjects = ['Biology', 'Physics', 'Chemistry'];
+  const chapters = S.chapters.filter(c => c.subject === S.activeSubject);
+
+  return `
+    <h1 class="serif-title">NEET Syllabus 📚</h1>
+    ${card('Subjects', `
+      <div class="flex-row">
+        ${subjects.map(s => `<button class="${S.activeSubject === s ? 'btn-primary' : 'btn-secondary'}" onclick="selectChapterSubject('${s}')">${s}</button>`).join('')}
+      </div>
+    `)}
+    ${card('Add Chapter', `
+      <form onsubmit="addChapter(event)">
+        <label>Unit<input id="ch-unit" placeholder="Unit name"></label>
+        <label>Chapter name<input id="ch-name" required placeholder="Chapter name"></label>
+        <button class="btn-primary full-width">Add Chapter</button>
+      </form>
+    `)}
+    ${card(`${S.activeSubject} Chapters`, chapters.length ? chapters.map(ch => {
+      const p = S.progress.find(x => x.chapter_id === ch.id && x.user_id === S.me.id) || {};
+      return `
+        <div class="sub-card" style="margin:8px 0">
+          <div class="flex-between">
+            <strong>${esc(ch.chapter_name)}</strong>
+            <button class="btn-danger-ghost" onclick="deleteChapter('${ch.id}')">Delete</button>
+          </div>
+          <p class="muted-text">${esc(ch.unit_name || '')}</p>
+          <p class="muted-text">${esc(p.status || 'Not Started')} · ${Number(p.progress_pct || 0)}%</p>
+          ${progressBar(p.progress_pct)}
+          <label style="margin-top:10px">Status
+            <select onchange="updateChapterProgress('${ch.id}',this.value,null,null,null)">
+              ${['Not Started','Studying','Completed','Revised'].map(v => `<option ${p.status === v ? 'selected' : ''}>${v}</option>`).join('')}
+            </select>
+          </label>
+          <label>Progress %
+            <input type="number" min="0" max="100" value="${Number(p.progress_pct || 0)}"
+              onchange="updateChapterProgress('${ch.id}',null,this.value,null,null)">
+          </label>
+          <label>Revision date
+            <input type="date" value="${esc(p.revision_date || '')}"
+              onchange="updateChapterProgress('${ch.id}',null,null,this.value,null)">
+          </label>
+          <label>Notes
+            <textarea onchange="updateChapterProgress('${ch.id}',null,null,null,this.value)">${esc(p.notes || '')}</textarea>
+          </label>
+        </div>
+      `;
+    }).join('') : emptyState('No chapters added yet.'))}
+  `;
+}
+
+/* TESTS */
+function renderTests() {
+  const total = S.tests.length;
+  const average = total
+    ? Math.round(S.tests.reduce((sum, t) => sum + Number(t.total_score || 0), 0) / total)
+    : 0;
+
+  return `
+    <h1 class="serif-title">NEET Tests & Analytics 📊</h1>
+    <div class="grid-2">
+      <div class="card"><p class="muted-text">Tests taken</p><h2 class="serif-title">${total}</h2></div>
+      <div class="card"><p class="muted-text">Average score</p><h2 class="serif-title">${average}</h2></div>
+    </div>
+    ${card('Add Test Result', `
+      <form onsubmit="addTestResult(event)">
+        <label>Test name<input id="test-name" required></label>
+        <label>Test date<input id="test-date" type="date" value="${todayISO()}" required></label>
+        ${['phy','chem','bio'].map((s, i) => `
+          <h3>${['Physics','Chemistry','Biology'][i]}</h3>
+          <div class="grid-3">
+            <label>Correct<input type="number" min="0" id="${s}-correct" value="0"></label>
+            <label>Incorrect<input type="number" min="0" id="${s}-incorrect" value="0"></label>
+            <label>Unattempted<input type="number" min="0" id="${s}-unattempted" value="0"></label>
+          </div>
+        `).join('')}
+        <label>Total score<input id="test-score" type="number" min="0" required></label>
+        <label>Maximum marks<input id="test-max" type="number" min="1" value="720" required></label>
+        <label>Notes<textarea id="test-notes"></textarea></label>
+        <button class="btn-primary full-width">Save Test</button>
+      </form>
+    `)}
+    ${card('Test History', total ? S.tests.map(t => `
+      <div class="sub-card" style="margin:8px 0">
+        <strong>${esc(t.test_name)}</strong>
+        <p class="muted-text">${formatDate(t.test_date)} · ${t.total_score}/${t.max_marks}</p>
+        <p class="muted-text">Physics: ${t.phy_correct}/${t.phy_incorrect} incorrect · Chemistry: ${t.chem_correct}/${t.chem_incorrect} incorrect · Biology: ${t.bio_correct}/${t.bio_incorrect} incorrect</p>
+        <p>${esc(t.notes || '')}</p>
+        <button class="btn-danger-ghost" onclick="deleteTest('${t.id}')">Delete</button>
+      </div>
+    `).join('') : emptyState('Your test results will appear here.'))}
+  `;
+}
+
+/* FOCUS ROOM */
+function renderFocus() {
+  const mins = Math.floor(S.timerSeconds / 60);
+  const secs = S.timerSeconds % 60;
+
+  return `
+    <h1 class="serif-title">Focus Room ⏳</h1>
+    ${card('Pomodoro Timer', `
+      <div class="timer-ring">
+        <div class="timer-digits" id="timer-display">${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}</div>
+        <p id="timer-label">${esc(S.timerLabel)}</p>
+      </div>
+      <div class="flex-row" style="justify-content:center">
+        <button class="btn-primary" onclick="startFocusTimer()">Start</button>
+        <button class="btn-secondary" onclick="pauseFocusTimer()">Pause</button>
+        <button class="btn-secondary" onclick="resetFocusTimer()">Reset</button>
+      </div>
+      <div class="flex-row" style="justify-content:center;margin-top:12px">
+        <button class="btn-secondary" onclick="setFocusDuration(25)">25 min</button>
+        <button class="btn-secondary" onclick="setFocusDuration(50)">50 min</button>
+        <button class="btn-secondary" onclick="setFocusDuration(5)">5 min break</button>
+      </div>
+      <label style="margin-top:14px">Subject
+        <select id="focus-subject">
+          ${['Biology','Physics','Chemistry','Revision','Break'].map(s => `<option>${s}</option>`).join('')}
+        </select>
+      </label>
+    `)}
+    ${card('Recent Focus Sessions', S.focus.length ? S.focus.slice(0, 10).map(f => `
+      <div class="sub-card" style="margin:8px 0">
+        <strong>${esc(f.subject)}</strong>
+        <p class="muted-text">${f.duration_mins} minutes · ${formatDate(f.session_date)}</p>
+      </div>
+    `).join('') : emptyState('Your focus sessions will appear here.'))}
+  `;
+}
+
+/* CHAT */
+function renderChat() {
+  return `
+    <h1 class="serif-title">Our Private Chat 💌</h1>
+    ${card('Messages', `
+      <div id="chat-messages" class="chat-box" style="max-height:55vh;overflow-y:auto">
+        ${S.messages.length ? S.messages.map(m => `
+          <div class="sub-card" style="margin:8px 0;${m.sender_id === S.me.id ? 'margin-left:12%;' : 'margin-right:12%;'}">
+            <strong>${m.sender_id === S.me.id ? 'You' : esc(profileName(S.partner))}</strong>
+            <p>${esc(m.content)}</p>
+            <p class="muted-text">${new Date(m.created_at).toLocaleString()}</p>
+          </div>
+        `).join('') : emptyState('Send your first message ♡')}
+      </div>
+      <form onsubmit="sendMessage(event)" class="flex-row" style="margin-top:12px">
+        <input id="chat-input" required placeholder="Write a message..." style="flex:1">
+        <button class="btn-primary">Send</button>
+      </form>
+    `)}
+  `;
+}
+
+/* WELLNESS */
+function renderWellness() {
+  const w = S.wellness[0] || {};
+  return `
+    <h1 class="serif-title">Care & Meals 🍵</h1>
+    ${card('Daily Wellness Tracker', `
+      <form onsubmit="saveWellness(event)">
+        ${['breakfast','lunch','snacks','dinner'].map(meal => `
+          <label>${meal[0].toUpperCase() + meal.slice(1)}
+            <input id="well-${meal}" value="${esc(w[meal] || '')}" placeholder="What did you eat?">
+          </label>
+          <label><input type="checkbox" id="done-${meal}" ${w[meal + '_done'] ? 'checked' : ''} style="width:auto"> Completed</label>
+        `).join('')}
+        <label>Water glasses<input id="well-water" type="number" min="0" value="${w.water_glasses || 0}"></label>
+        <label>Study screen minutes<input id="well-study-screen" type="number" min="0" value="${w.study_screen_mins || 0}"></label>
+        <label>Distraction screen minutes<input id="well-distraction" type="number" min="0" value="${w.distraction_screen_mins || 0}"></label>
+        <label>Notes<textarea id="well-notes">${esc(w.meal_notes || '')}</textarea></label>
+        <button class="btn-primary full-width">Save Today's Tracker</button>
+      </form>
+    `)}
+  `;
+}
+
+/* SETTINGS */
+function renderSettings() {
+  return `
+    <h1 class="serif-title">Settings ⚙️</h1>
+    ${card('My Profile', `
+      <p><strong>${esc(profileName(S.me))}</strong></p>
+      <p class="muted-text">${esc(S.me.email)}</p>
+      <p class="muted-text">Timezone: ${esc(S.me.timezone)}</p>
+      <p class="muted-text">Location: ${esc(S.me.partner_role || 'Not set')}</p>
+    `)}
+    ${card('Study Targets', `
+      <form onsubmit="saveSettings(event)">
+        <label>Daily focus target (minutes)
+          <input id="setting-focus" type="number" min="1" value="${S.me.daily_focus_target_mins || 180}">
+        </label>
+        <label>Daily water target (glasses)
+          <input id="setting-water" type="number" min="1" value="${S.me.daily_water_target_glasses || 8}">
+        </label>
+        <button class="btn-primary full-width">Save Settings</button>
+      </form>
+    `)}
+    ${card('Account', `
+      <button class="btn-danger-ghost" onclick="handleLogout()">Sign Out</button>
+    `)}
+  `;
+}
+
+/* DATABASE ACTIONS */
+window.selectScheduleDay = day => {
+  S.selectedDay = Number(day);
+  renderCurrentRoute();
+};
+
 window.toggleViewTimezone = () => {
-  STATE.viewTz =
-    STATE.viewTz === 'Asia/Riyadh'
-      ? 'Asia/Kolkata'
-      : 'Asia/Riyadh';
-
+  S.viewTz = S.viewTz === 'Asia/Riyadh' ? 'Asia/Kolkata' : 'Asia/Riyadh';
   renderCurrentRoute();
 };
 
-
-// SCHEDULE DAY
-window.selectScheduleDay = (d) => {
-  STATE.selectedDay = d;
+window.selectChapterSubject = subject => {
+  S.activeSubject = subject;
   renderCurrentRoute();
 };
 
+window.loadDefaultScheduleForMe = async function (silent = false) {
+  try {
+    if (!S.me || !S.room) throw new Error('Profile or room not loaded.');
 
-// DEFAULT SCHEDULE
-window.loadDefaultScheduleForMe = async (silent) => {
-  await sb.from('schedules')
-    .delete()
-    .eq('user_id', STATE.me.id);
+    const { error: deleteError } = await db().from('schedules')
+      .delete().eq('user_id', S.me.id).eq('room_id', S.room.id);
+    if (deleteError) throw deleteError;
 
-  await sb.from('schedules').insert(
-    DEFAULT_SCHEDULES[
-      STATE.me.partner_role === 'india' ? 'india' : 'ksa'
-    ].map(i => ({
-      ...i,
-      room_id: STATE.room.id,
-      user_id: STATE.me.id
-    }))
-  );
+    const defaults = window.DEFAULT_SCHEDULES[
+      S.me.partner_role === 'india' ? 'india' : 'ksa'
+    ];
 
-  if (!silent) showToast('Default schedule loaded ♡');
+    const { error } = await db().from('schedules').insert(
+      defaults.map(item => ({
+        ...item,
+        room_id: S.room.id,
+        user_id: S.me.id
+      }))
+    );
+    if (error) throw error;
 
-  await refreshAllData();
-};
-
-
-// ADD SCHEDULE
-window.addScheduleSlot = async (e) => {
-  e.preventDefault();
-
-  await sb.from('schedules').insert({
-    room_id: STATE.room.id,
-    user_id: STATE.me.id,
-    day_of_week: +document.getElementById('sch-day').value,
-    title: document.getElementById('sch-title').value,
-    class_type: document.getElementById('sch-type').value,
-    start_time: document.getElementById('sch-start').value,
-    end_time: document.getElementById('sch-end').value,
-    source_timezone: STATE.me.timezone
-  });
-
-  showToast('Class added ✦');
-  await refreshAllData();
-};
-
-
-// DELETE SCHEDULE
-window.deleteSchedule = async (id) => {
-  await sb.from('schedules').delete().eq('id', id);
-  await refreshAllData();
-};
-
-
-// ATTENDANCE
-window.markAttendance = async (id, status) => {
-  await sb.from('attendance').upsert({
-    room_id: STATE.room.id,
-    user_id: STATE.me.id,
-    schedule_id: id,
-    log_date: todayISO(),
-    status
-  }, {
-    onConflict: 'user_id,schedule_id,log_date'
-  });
-
-  showToast(`Marked ${status} ♡`);
-  await refreshAllData();
-};
-
-
-// ADD TASK
-window.addTask = async (e) => {
-  e.preventDefault();
-
-  await sb.from('tasks').insert({
-    room_id: STATE.room.id,
-    created_by: STATE.me.id,
-    title: document.getElementById('task-title').value,
-    subject: document.getElementById('task-subject').value,
-    assigned_to: document.getElementById('task-assign').value,
-    priority: document.getElementById('task-priority').value,
-    due_date: document.getElementById('task-due').value
-  });
-
-  showToast('Task added ✨');
-  await refreshAllData();
-};
-
-
-// TASK CONTROLS
-window.toggleTask = async (id, done) => {
-  await sb.from('tasks')
-    .update({
-      is_completed: done,
-      completed_by: done ? STATE.me.id : null
-    })
-    .eq('id', id);
-
-  await refreshAllData();
-};
-
-window.deleteTask = async (id) => {
-  await sb.from('tasks').delete().eq('id', id);
-  await refreshAllData();
-};
-
-
-// CHAPTER SUBJECT
-window.selectChapterSubject = (s) => {
-  STATE.activeSubject = s;
-  renderCurrentRoute();
-};
-
-
-// ADD CHAPTER
-window.addChapter = async (e) => {
-  e.preventDefault();
-
-  await sb.from('chapters').insert({
-    room_id: STATE.room.id,
-    subject: STATE.activeSubject,
-    unit_name: document.getElementById('ch-unit').value,
-    chapter_name: document.getElementById('ch-name').value
-  });
-
-  showToast('Chapter added 📚');
-  await refreshAllData();
-};
-
-
-// DELETE CHAPTER
-window.deleteChapter = async (id) => {
-  await sb.from('chapters').delete().eq('id', id);
-  await refreshAllData();
-};
-
-
-// UPDATE CHAPTER PROGRESS
-window.updateChapterProgress = async (id, st, pct, rev, notes) => {
-  const ex = STATE.progress.find(
-    p => p.chapter_id === id && p.user_id === STATE.me.id
-  ) || {};
-
-  let np = pct != null ? +pct : (ex.progress_pct ?? 0);
-
-  if (st === 'Revised') {
-    np = 100;
-  } else if (st === 'Not Started') {
-    np = 0;
-  } else if (st === 'Completed' && np < 80) {
-    np = 85;
+    if (!silent) showToast('Default schedule loaded ♡');
+    await refreshAllData();
+  } catch (error) {
+    errorMessage(error);
   }
-
-  await sb.from('chapter_progress').upsert({
-    room_id: STATE.room.id,
-    chapter_id: id,
-    user_id: STATE.me.id,
-    status: st ?? ex.status ?? 'Studying',
-    progress_pct: Math.min(100, Math.max(0, np)),
-    revision_date: rev !== null
-      ? (rev ?? null)
-      : (ex.revision_date ?? null),
-    notes: notes !== null ? notes : (ex.notes || '')
-  }, {
-    onConflict: 'chapter_id,user_id'
-  });
-
-  await refreshAllData();
 };
+
+window.addScheduleSlot = async function (event) {
+  event.preventDefault();
+  try {
+    const start = $('sch-start').value;
+    const end = $('sch-end').value;
+    if (end <= start) throw new Error('End time must be after start time.');
+
+    const { error } = await db().from('schedules').insert({
+      room_id: S.room.id,
+      user_id: S.me.id,
+      day_of_week: Number($('sch-day').value),
+      title: $('sch-title').value.trim(),
+      class_type: $('sch-type').value,
+      start_time: start,
+      end_time: end,
+      source_timezone: S.me.timezone
+    });
+    if (error) throw error;
+    showToast('Class added ✦');
+    await refreshAllData();
+  } catch (error) {
+    errorMessage(error);
+  }
+};
+
+window.deleteSchedule = async id => {
+  try {
+    const { error } = await db().from('schedules').delete().eq('id', id);
+    if (error) throw error;
+    await refreshAllData();
+  } catch (error) { errorMessage(error); }
+};
+
+window.markAttendance = async (id, status) => {
+  try {
+    const { error } = await db().from('attendance').upsert({
+      room_id: S.room.id,
+      user_id: S.me.id,
+      schedule_id: id,
+      log_date: todayISO(),
+      status
+    }, { onConflict: 'user_id,schedule_id,log_date' });
+
+    if (error) throw error;
+    showToast(`Marked ${status} ♡`);
+    await refreshAllData();
+  } catch (error) { errorMessage(error); }
+};
+
+window.addTask = async event => {
+  event.preventDefault();
+  try {
+    const { error } = await db().from('tasks').insert({
+      room_id: S.room.id,
+      created_by: S.me.id,
+      title: $('task-title').value.trim(),
+      subject: $('task-subject').value,
+      assigned_to: $('task-assign').value,
+      priority: $('task-priority').value,
+      due_date: $('task-due').value || null
+    });
+    if (error) throw error;
+    showToast('Task added ✨');
+    await refreshAllData();
+  } catch (error) { errorMessage(error); }
+};
+
+window.toggleTask = async (id, done) => {
+  try {
+    const { error } = await db().from('tasks').update({
+      is_completed: done,
+      completed_by: done ? S.me.id : null,
+      completed_at: done ? new Date().toISOString() : null
+    }).eq('id', id);
+    if (error) throw error;
+    await refreshAllData();
+  } catch (error) { errorMessage(error); }
+};
+
+window.deleteTask = async id => {
+  try {
+    const { error } = await db().from('tasks').delete().eq('id', id);
+    if (error) throw error;
+    await refreshAllData();
+  } catch (error) { errorMessage(error); }
+};
+
+window.addChapter = async event => {
+  event.preventDefault();
+  try {
+    const { error } = await db().from('chapters').insert({
+      room_id: S.room.id,
+      subject: S.activeSubject,
+      unit_name: $('ch-unit').value.trim(),
+      chapter_name: $('ch-name').value.trim()
+    });
+    if (error) throw error;
+    showToast('Chapter added 📚');
+    await refreshAllData();
+  } catch (error) { errorMessage(error); }
+};
+
+window.deleteChapter = async id => {
+  try {
+    const { error } = await db().from('chapters').delete().eq('id', id);
+    if (error) throw error;
+    await refreshAllData();
+  } catch (error) { errorMessage(error); }
+};
+
+window.updateChapterProgress = async (id, status, percent, revision, notes) => {
+  try {
+    const existing = S.progress.find(p =>
+      p.chapter_id === id && p.user_id === S.me.id
+    ) || {};
+
+    let pct = percent !== null && percent !== undefined
+      ? Number(percent) : Number(existing.progress_pct || 0);
+
+    const st = status || existing.status || 'Studying';
+    if (st === 'Revised') pct = 100;
+    if (st === 'Not Started') pct = 0;
+    if (st === 'Completed' && pct < 80) pct = 85;
+
+    const { error } = await db().from('chapter_progress').upsert({
+      room_id: S.room.id,
+      chapter_id: id,
+      user_id: S.me.id,
+      status: st,
+      progress_pct: Math.max(0, Math.min(100, pct)),
+      revision_date: revision !== null && revision !== undefined
+        ? (revision || null) : (existing.revision_date || null),
+      notes: notes !== null && notes !== undefined
+        ? notes : (existing.notes || '')
+    }, { onConflict: 'chapter_id,user_id' });
+
+    if (error) throw error;
+    await refreshAllData();
+  } catch (error) { errorMessage(error); }
+};
+
+window.addTestResult = async event => {
+  event.preventDefault();
+  try {
+    const getNum = id => Number($(id).value || 0);
+    const { error } = await db().from('test_results').insert({
+      room_id: S.room.id,
+      user_id: S.me.id,
+      test_name: $('test-name').value.trim(),
+      test_date: $('test-date').value,
+      phy_correct: getNum('phy-correct'),
+      phy_incorrect: getNum('phy-incorrect'),
+      phy_unattempted: getNum('phy-unattempted'),
+      chem_correct: getNum('chem-correct'),
+      chem_incorrect: getNum('chem-incorrect'),
+      chem_unattempted: getNum('chem-unattempted'),
+      bio_correct: getNum('bio-correct'),
+      bio_incorrect: getNum('bio-incorrect'),
+      bio_unattempted: getNum('bio-unattempted'),
+      total_score: getNum('test-score'),
+      max_marks: getNum('test-max'),
+      notes: $('test-notes').value.trim()
+    });
+    if (error) throw error;
+    showToast('Test result saved 📊');
+    await refreshAllData();
+  } catch (error) { errorMessage(error); }
+};
+
+window.deleteTest = async id => {
+  try {
+    const { error } = await db().from('test_results').delete().eq('id', id);
+    if (error) throw error;
+    await refreshAllData();
+  } catch (error) { errorMessage(error); }
+};
+
+/* FOCUS TIMER */
+function updateTimerDisplay() {
+  const display = $('timer-display');
+  if (!display) return;
+  const m = Math.floor(S.timerSeconds / 60);
+  const s = S.timerSeconds % 60;
+  display.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+window.setFocusDuration = mins => {
+  pauseFocusTimer();
+  S.timerDurationMins = Number(mins);
+  S.timerSeconds = Number(mins) * 60;
+  S.timerLabel = mins === 5 ? 'Short Break' : 'Focus Session';
+  if ($('timer-label')) $('timer-label').textContent = S.timerLabel;
+  updateTimerDisplay();
+};
+
+window.startFocusTimer = () => {
+  if (S.timerInterval) return;
+
+  S.timerInterval = setInterval(async () => {
+    S.timerSeconds--;
+    updateTimerDisplay();
+
+    if (S.timerSeconds <= 0) {
+      window.pauseFocusTimer();
+      showToast('Session complete! Well done ♡');
+
+      try {
+        const subject = $('focus-subject')?.value || 'Study';
+        const { error } = await db().from('focus_sessions').insert({
+          room_id: S.room.id,
+          user_id: S.me.id,
+          subject,
+          duration_mins: S.timerDurationMins,
+          session_type: S.timerLabel,
+          session_date: todayISO()
+        });
+        if (error) throw error;
+        await refreshAllData();
+      } catch (error) { errorMessage(error); }
+
+      S.timerSeconds = S.timerDurationMins * 60;
+      updateTimerDisplay();
+    }
+  }, 1000);
+};
+
+window.pauseFocusTimer = () => {
+  clearInterval(S.timerInterval);
+  S.timerInterval = null;
+};
+
+window.resetFocusTimer = () => {
+  window.pauseFocusTimer();
+  S.timerSeconds = S.timerDurationMins * 60;
+  updateTimerDisplay();
+};
+
+/* CHAT */
+window.sendMessage = async event => {
+  event.preventDefault();
+  try {
+    const input = $('chat-input');
+    const content = input.value.trim();
+    if (!content) return;
+
+    const { error } = await db().from('messages').insert({
+      room_id: S.room.id,
+      sender_id: S.me.id,
+      content,
+      msg_type: 'text',
+      is_read: false
+    });
+    if (error) throw error;
+    input.value = '';
+    await refreshAllData();
+  } catch (error) { errorMessage(error); }
+};
+
+/* WELLNESS */
+window.saveWellness = async event => {
+  event.preventDefault();
+  try {
+    const record = {
+      room_id: S.room.id,
+      user_id: S.me.id,
+      log_date: todayISO(),
+      breakfast: $('well-breakfast').value,
+      breakfast_done: $('done-breakfast').checked,
+      lunch: $('well-lunch').value,
+      lunch_done: $('done-lunch').checked,
+      snacks: $('well-snacks').value,
+      snacks_done: $('done-snacks').checked,
+      dinner: $('well-dinner').value,
+      dinner_done: $('done-dinner').checked,
+      water_glasses: Number($('well-water').value || 0),
+      study_screen_mins: Number($('well-study-screen').value || 0),
+      distraction_screen_mins: Number($('well-distraction').value || 0),
+      meal_notes: $('well-notes').value
+    };
+
+    const { error } = await db().from('daily_wellness').upsert(record, {
+      onConflict: 'user_id,log_date'
+    });
+    if (error) throw error;
+    showToast('Wellness tracker saved ♡');
+    await refreshAllData();
+  } catch (error) { errorMessage(error); }
+};
+
+/* SETTINGS */
+window.saveSettings = async event => {
+  event.preventDefault();
+  try {
+    const { error } = await db().from('profiles').update({
+      daily_focus_target_mins: Number($('setting-focus').value),
+      daily_water_target_glasses: Number($('setting-water').value)
+    }).eq('id', S.me.id);
+    if (error) throw error;
+    showToast('Settings saved ♡');
+    await refreshAllData();
+  } catch (error) { errorMessage(error); }
+};
+
+/* GLOBAL ERROR REPORTING */
+window.addEventListener('unhandledrejection', event => {
+  console.error('Unhandled promise rejection:', event.reason);
+});
+
+console.log('NEET Together app.js loaded successfully ♡');
