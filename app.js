@@ -293,10 +293,32 @@ async function bootStudyRoom() {
 }
 
 /* LOAD ALL ROOM DATA */
+
 async function refreshAllData() {
   if (!S.room || !S.user) return;
 
+  // Verify Supabase login session
+  const { data: sessionData, error: sessionError } =
+    await db().auth.getSession();
+
+  if (sessionError) throw sessionError;
+
+  if (!sessionData.session) {
+    throw new Error(
+      'Supabase session is missing. Please login again.'
+    );
+  }
+
+  if (sessionData.session.user.id !== S.user.id) {
+    throw new Error(
+      'Login session does not match the current user.'
+    );
+  }
+
+  console.log('Supabase session verified.');
+
   const roomId = S.room.id;
+   
 
   const requests = await Promise.all([
     db().from('profiles').select('*'),
