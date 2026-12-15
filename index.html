@@ -174,5 +174,13 @@ document.getElementById('tab-' + t).classList.toggle('active', t === tab);
   <script src="./config.js"></script>
   <script src="./modules.js"></script>
   <script src="./app.js"></script>
+  <script>
+    window.onerror = function(msg, url, line) {
+      alert("Error: " + msg + " (Line " + line + ")");
+    };
+    window.addEventListener("unhandledrejection", function(e) {
+      alert("Promise Error: " + (e.reason && e.reason.message ? e.reason.message : e.reason));
+    });
+  </script>
 </body>
 </html>
