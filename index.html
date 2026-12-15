@@ -16,7 +16,11 @@
   <link rel="preconnect" href="https://gstatic.com" crossorigin />
   <link href="https://googleapis.com" rel="stylesheet" />
 
-  <script src="https://jsdelivr.net"></script>
+  <script>
+    const s = document.createElement('script');
+    s.src = 'https://' + 'cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+    document.head.appendChild(s);
+  </script>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -26,7 +30,6 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <!-- AUTH / INVITE SCREEN -->
   <section id="auth-view" class="auth-screen">
     <div class="auth-card">
       <div class="brand-badge">✦ PRIVATE STUDY SANCTUARY ✦</div>
@@ -34,7 +37,7 @@
       <p class="muted-text">A cozy, invite-only space built exclusively for two NEET 2027 partners.</p>
 
       <div id="config-warning" class="alert-banner hidden">
-        ⚠ Please add your Supabase URL & Anon Key inside <code>config.js</code> first.
+        ⚠ Please check your Supabase URL & Anon Key inside <code>config.js</code>.
       </div>
 
       <div class="auth-tabs">
@@ -58,7 +61,7 @@
           <input type="text" id="reg-invite" required placeholder="e.g. NEET2027-LOVE" />
         </label>
         <label>Your Display Name
-          <input type="text" id="reg-name" required placeholder="e.g. Fatima" />
+          <input type="text" id="reg-name" required placeholder="e.g. Falaq Fatima" />
         </label>
         <label>Your Location & Default Schedule
           <select id="reg-role">
@@ -84,8 +87,7 @@
     </div>
   </section>
 
-<!-- MAIN APP SHELL -->
-  <div id="app-shell" class="app-shell hidden">
+<div id="app-shell" class="app-shell hidden">
     <header class="top-bar">
       <div class="top-brand">
         <span class="serif-logo">NEET Together <span class="pink">♡</span></span>
