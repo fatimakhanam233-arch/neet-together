@@ -28,7 +28,7 @@ window.STATE = {
   timerSeconds: 1500,
   timerDurationMins: 25,
   timerLabel: 'Focus Session',
-  timerInterval: null
+  timerInterval: null,
   studyDays: [],
   liveLocations: [],
   streakStats: null,
