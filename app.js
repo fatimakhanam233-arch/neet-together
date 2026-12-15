@@ -325,9 +325,38 @@ async function refreshAllData() {
     progress, tests, focus, messages, wellness
   ] = requests;
 
-  for (const result of requests) {
-    if (result.error) throw result.error;
+  const tableNames = [
+  'profiles',
+  'schedules',
+  'attendance',
+  'tasks',
+  'chapters',
+  'chapter_progress',
+  'test_results',
+  'focus_sessions',
+  'messages',
+  'daily_wellness'
+];
+
+for (let i = 0; i < requests.length; i++) {
+  if (requests[i].error) {
+    const message =
+      tableNames[i] + ': ' + requests[i].error.message;
+
+    console.error(message);
+
+    const main = document.getElementById('main-content');
+
+    if (main) {
+      main.innerHTML =
+        '<div class="card"><h2>Database error</h2><p>' +
+        message +
+        '</p></div>';
+    }
+
+    throw new Error(message);
   }
+}
 
   S.me = profiles.data?.find(p => p.id === S.user.id) || null;
   S.partner = profiles.data?.find(p => p.id !== S.user.id) || null;
