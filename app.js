@@ -1112,6 +1112,9 @@ window.startFocusTimer = () => {
           session_date: todayISO()
         });
         if (error) throw error;
+        if (S.timerLabel === 'Focus Session') {
+          await window.recordStudyMinutes(S.timerDurationMins);
+        }
         await refreshAllData();
       } catch (error) { errorMessage(error); }
 
