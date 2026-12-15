@@ -95,6 +95,7 @@
         id="login-form"
         class="auth-form"
         onsubmit="window.handleLogin(event); return false;">
+
         <label>
           Email Address
           <input
@@ -125,7 +126,7 @@
       <form
         id="register-form"
         class="auth-form hidden"
-        onsubmit="window.handleRegister(event)">
+        onsubmit="handleRegister(event)">
 
         <label>
           Private Invitation Code
@@ -190,7 +191,7 @@
       <form
         id="reset-form"
         class="auth-form hidden"
-        onsubmit="window.handlePasswordReset(event)">
+        onsubmit="handlePasswordReset(event)">
 
         <label>
           Account Email
@@ -418,7 +419,7 @@
 
   <!-- APPLICATION FILES -->
   <script src="./config.js"></script>
-  <script src="./app.js?v=4"></script>
+  <script src="./app.js?v=20261215-login-fix"></script>
 
 
   <!-- ERROR HANDLING -->
