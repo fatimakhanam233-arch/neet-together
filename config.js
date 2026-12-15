@@ -5,11 +5,8 @@
 ===================================== */
 
 // Supabase credentials
-const SUPABASE_URL =
-  'https://eygkywncvohfawfokgww.supabase.co';
-
-const SUPABASE_ANON_KEY =
-  'sb_publishable_b3t02eK0N6yVqj4N31P-Tw_xC-qL99s';
+const SUPABASE_URL = 'https://hyhccpsdiivsfdczyfvl.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_kY_lbfA5_lk0bOu7L6l22g_hjLe-GNr';
 
 // Configuration status
 window.isConfigured = true;
