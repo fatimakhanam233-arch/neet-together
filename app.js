@@ -1943,21 +1943,24 @@ window.loadMyLocationStatus = async function () {
     return;
   }
 
-  S.myLocationSharing = data?.sharing === true;
-
-  // A page reload cannot restore the browser's previous watch.
-  // Do not claim active tracking until the user starts it again.
-  if (S.myLocationSharing) {
-    await db().from('live_locations')
-      .update({
-        sharing: false,
-        latitude: null,
-        longitude: null
-      })
-      .eq('room_id', S.room.id)
-      .eq('user_id', S.user.id);
-
+  if (window.studyLocationWatch !== null) {
+    S.myLocationSharing = true;
+  } else {
     S.myLocationSharing = false;
+
+    if (data?.sharing === true) {
+      const { error: stopError } = await db()
+        .from('live_locations')
+        .update({
+          sharing: false,
+          latitude: null,
+          longitude: null
+        })
+        .eq('room_id', S.room.id)
+        .eq('user_id', S.user.id);
+
+      if (stopError) console.error(stopError);
+    }
   }
 
   renderLiveLocationWidget();
