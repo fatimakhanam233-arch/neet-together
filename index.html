@@ -91,7 +91,7 @@
       </div>
 
       <!-- LOGIN FORM -->
-      <form id="login-form" class="auth-form">  
+      <form id="login-form" class="auth-form" onsubmit="window.handleLogin(event)">  
         <label>
           Email Address
           <input
@@ -187,7 +187,7 @@
       <form
         id="reset-form"
         class="auth-form hidden"
-        onsubmit="handlePasswordReset(event)">
+        onsubmit="window.handlePasswordReset(event)">
 
         <label>
           Account Email
@@ -415,7 +415,7 @@
 
   <!-- APPLICATION FILES -->
   <script src="./config.js"></script>
-  <script src="./app.js?v=3"></script>
+  <script src="./app.js?v=4"></script>
 
 
   <!-- ERROR HANDLING -->
