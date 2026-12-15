@@ -91,7 +91,10 @@
       </div>
 
       <!-- LOGIN FORM -->
-      <form id="login-form" class="auth-form" onsubmit="window.handleLogin(event)">  
+      <form
+        id="login-form"
+        class="auth-form"
+        onsubmit="window.handleLogin(event); return false;">
         <label>
           Email Address
           <input
