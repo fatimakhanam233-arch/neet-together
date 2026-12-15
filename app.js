@@ -526,10 +526,19 @@ function renderDashboard() {
         <button class="btn-secondary" onclick="navigateTo('planner')">Open Planner</button>
         <button class="btn-secondary" onclick="navigateTo('chapters')">Study Syllabus</button>
       </div>
-    `)}
+    `)}${card('🔥 Our Study Streaks', `
+  <div id="streak-widget">
+    <p class="muted-text">Loading streaks...</p>
+  </div>
+`)}
+
+${card('📍 Live Study Location', `
+  <div id="location-widget">
+    <p class="muted-text">Loading location...</p>
+  </div>
+`)}
   `;
 }
-
 /* TIMETABLE */
 function renderTimetable() {
   const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
