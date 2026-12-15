@@ -2,8 +2,8 @@
 // NEET TOGETHER ♡ — CONFIGURATION & SCHEDULES
 // ==========================================
 
-const SUPABASE_URL = 'YOUR_SUPABASE_URL';
-const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+const SUPABASE_URL = 'https://hyhccpsdiivsfdczyfvl.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_kY_lbfA5_lk0bOu7L6l22g_hjLe-GNr';
 
 window.isConfigured =
   SUPABASE_URL.startsWith('https://') &&
