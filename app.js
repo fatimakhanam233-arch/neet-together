@@ -464,6 +464,9 @@ function renderCurrentRoute() {
   };
 
   main.innerHTML = (pages[S.route] || renderDashboard)();
+  if (S.route === 'dashboard') {
+  window.loadDashboardFeatures().catch(console.error);
+   }
 
   if (S.route === 'chat') {
     const box = $('chat-messages');
