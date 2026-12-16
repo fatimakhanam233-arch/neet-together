@@ -1635,3 +1635,20 @@ window.loadDashboardFeatures = async function () {
 };
 
 console.log('NEET Together streak and live location module loaded ♡');
+/* PRIVATE CHAT HIDE / SHOW */
+window.togglePrivateChatVisibility = function () {
+  const hidden = localStorage.getItem('neetChatHidden') !== 'true';
+  localStorage.setItem('neetChatHidden', String(hidden));
+  window.applyPrivateChatVisibility();
+  showToast(hidden ? 'Private Chat hidden 🔒' : 'Private Chat visible 💌');
+};
+
+window.applyPrivateChatVisibility = function () {
+  const hidden = localStorage.getItem('neetChatHidden') === 'true';
+
+  const sidebar = document.getElementById('chat-sidebar-link');
+  const more = document.getElementById('chat-more-link');
+
+  if (sidebar) sidebar.style.display = hidden ? 'none' : '';
+  if (more) more.style.display = hidden ? 'none' : '';
+};
