@@ -1054,7 +1054,6 @@ window.addTestResult = async event => {
       bio_correct: getNum('bio-correct'),
       bio_incorrect: getNum('bio-incorrect'),
       bio_unattempted: getNum('bio-unattempted'),
-      max_marks: getNum('test-max'),
       notes: $('test-notes').value.trim()
     });
     if (error) throw error;
