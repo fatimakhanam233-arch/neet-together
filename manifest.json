@@ -1,18 +1,32 @@
 {
+  "id": "./",
   "name": "NEET Together ♡",
-  "short_name": "NEET ♡",
-  "description": "Private 2-partner NEET 2027 study sanctuary",
-  "start_url": "./index.html",
+  "short_name": "NEET Together",
+  "description": "A private study sanctuary for NEET 2027 partners.",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#17121D",
   "theme_color": "#17121D",
   "icons": [
     {
-      "src": "./icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
