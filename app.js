@@ -1701,7 +1701,6 @@ window.setPrivateChatPin = async function () {
   renderCurrentRoute();
 };
 
-window.verifyPrivateChatPin = async function () {
   let secretChatUnlocked = false;
 
 window.verifyPrivateChatPin = async function () {
