@@ -1702,6 +1702,14 @@ window.setPrivateChatPin = async function () {
 };
 
 window.verifyPrivateChatPin = async function () {
+  let secretChatUnlocked = false;
+
+window.verifyPrivateChatPin = async function () {
+  if (secretChatUnlocked) {
+    secretChatUnlocked = false;
+    return true;
+  }
+
   const salt = localStorage.getItem('neetChatPinSalt');
   const savedHash = localStorage.getItem('neetChatPinHash');
 
@@ -1711,7 +1719,19 @@ window.verifyPrivateChatPin = async function () {
     renderCurrentRoute();
     return false;
   }
-let secretChatUnlocked = false;
+
+  const entered = window.prompt('Enter your Private Chat PIN 🔒');
+  if (!entered) return false;
+
+  const hash = await hashChatPin(entered, salt);
+
+  if (hash !== savedHash) {
+    showToast('Incorrect PIN.');
+    return false;
+  }
+
+  return true;
+};
 
 window.unlockSecretChat = async function () {
   const input = document.getElementById('secret-chat-search');
@@ -1721,7 +1741,7 @@ window.unlockSecretChat = async function () {
   const savedHash = localStorage.getItem('neetChatPinHash');
 
   if (!salt || !savedHash) {
-    showToast('Please set your Chat PIN in Settings first.');
+    showToast('Create your PIN in Settings first.');
     return;
   }
 
@@ -1736,15 +1756,4 @@ window.unlockSecretChat = async function () {
   secretChatUnlocked = true;
   input.value = '';
   await window.navigateTo('chat');
-};
-  const entered = window.prompt('Enter your Private Chat PIN 🔒');
-  if (!entered) return false;
-
-  const hash = await hashChatPin(entered, salt);
-  if (hash !== savedHash) {
-    showToast('Incorrect PIN.');
-    return false;
-  }
-
-  return true;
 };
