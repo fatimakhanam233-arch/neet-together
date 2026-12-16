@@ -460,7 +460,8 @@ function renderCurrentRoute() {
     focus: renderFocus,
     chat: renderChat,
     wellness: renderWellness,
-    settings: renderSettings
+    settings: renderSettings,
+    salah: () => window.renderSalahPage()
   };
 
   main.innerHTML = (pages[S.route] || renderDashboard)();
