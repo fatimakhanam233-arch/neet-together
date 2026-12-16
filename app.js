@@ -858,11 +858,23 @@ function renderSettings() {
       </form>
     `)}
     ${card('Private Chat Privacy 🔒', `
-      <p class="muted-text">Hide Private Chat from the navigation menu.</p>
-      <button class="btn-secondary full-width" onclick="togglePrivateChatVisibility()">
-        Hide / Show Private Chat
-      </button>
-    `)}
+  <p class="muted-text">Hide Private Chat from the navigation menu.</p>
+  <button class="btn-secondary full-width" onclick="togglePrivateChatVisibility()">
+    Hide / Show Private Chat
+  </button>
+
+  <hr>
+  <p><strong>Set Private Chat PIN</strong></p>
+  <input id="new-chat-pin" type="password"
+    inputmode="numeric" maxlength="8"
+    placeholder="Create a 4–8 digit PIN">
+  <input id="confirm-chat-pin" type="password"
+    inputmode="numeric" maxlength="8"
+    placeholder="Confirm your PIN">
+  <button class="btn-primary full-width" onclick="setPrivateChatPin()">
+    Save PIN 🔒
+  </button>
+`)}
     ${card('Account', `
       <button class="btn-danger-ghost" onclick="handleLogout()">Sign Out</button>
     `)}
