@@ -465,6 +465,9 @@ function renderCurrentRoute() {
   };
 
   main.innerHTML = (pages[S.route] || renderDashboard)();
+   if (S.route === 'salah' && typeof window.startSalahCompanion === 'function') {
+  window.startSalahCompanion();
+   }
   if (S.route === 'dashboard') {
   window.loadDashboardFeatures().catch(console.error);
    }
