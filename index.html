@@ -231,7 +231,14 @@
         </span>
 
       </div>
-
+      <div class="secret-search">
+        <input
+          id="secret-chat-search"
+          type="password"
+          placeholder="Search..."
+          autocomplete="off"
+          onkeydown="if(event.key === 'Enter') unlockSecretChat()">
+</div>
       <div class="top-actions">
 
         <button
