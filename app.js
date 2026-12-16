@@ -6,7 +6,35 @@
 
 const $ = (id) => document.getElementById(id);
 const db = () => window.sb;
+window.testSalahPush = async function () {
+  try {
+    const { data: sessionData, error: sessionError } =
+      await db().auth.getSession();
 
+    if (sessionError) throw sessionError;
+
+    if (!sessionData.session) {
+      alert("Please sign in first.");
+      return;
+    }
+
+    const { data, error } = await db().functions.invoke(
+      "send-salah-push",
+      {
+        body: {
+          title: "NEET Together 🌙",
+          body: "Your Salah push notification test was successful!"
+        }
+      }
+    );
+
+    if (error) throw error;
+
+    alert(JSON.stringify(data));
+  } catch (error) {
+    alert("Push test failed: " + error.message);
+  }
+};
 window.STATE = {
   route: 'dashboard',
   user: null,
