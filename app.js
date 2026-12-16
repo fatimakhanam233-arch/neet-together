@@ -1711,7 +1711,32 @@ window.verifyPrivateChatPin = async function () {
     renderCurrentRoute();
     return false;
   }
+let secretChatUnlocked = false;
 
+window.unlockSecretChat = async function () {
+  const input = document.getElementById('secret-chat-search');
+  const entered = input?.value || '';
+
+  const salt = localStorage.getItem('neetChatPinSalt');
+  const savedHash = localStorage.getItem('neetChatPinHash');
+
+  if (!salt || !savedHash) {
+    showToast('Please set your Chat PIN in Settings first.');
+    return;
+  }
+
+  const hash = await hashChatPin(entered, salt);
+
+  if (hash !== savedHash) {
+    showToast('Incorrect secret code.');
+    input.value = '';
+    return;
+  }
+
+  secretChatUnlocked = true;
+  input.value = '';
+  await window.navigateTo('chat');
+};
   const entered = window.prompt('Enter your Private Chat PIN 🔒');
   if (!entered) return false;
 
