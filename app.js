@@ -498,50 +498,50 @@ function renderDashboard() {
   const quote = quoteList[new Date().getDate() % quoteList.length];
 
 const quranVerses = [
-{
-arabic: 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا',
-meaning: 'For indeed, with hardship comes ease.',
-reference: 'Surah Ash-Sharh 94:5'
+  {
+   arabic: 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا',
+   meaning: 'For indeed, with hardship comes ease.',
+   reference: 'Surah Ash-Sharh 94:5'
 },
 {
-arabic: 'إِنَّ اللَّهَ مَعَ الصَّابِرِينَ',
-meaning: 'Indeed, Allah is with the patient.',
-reference: 'Surah Al-Baqarah 2:153'
+   arabic: 'إِنَّ اللَّهَ مَعَ الصَّابِرِينَ',
+   meaning: 'Indeed, Allah is with the patient.',
+   reference: 'Surah Al-Baqarah 2:153'
 },
 {
-arabic: 'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ',
-meaning: 'Surely in the remembrance of Allah do hearts find comfort.',
-reference: 'Surah Ar-Ra’d 13:28'
+   arabic: 'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ',
+   meaning: 'Surely in the remembrance of Allah do hearts find comfort.',
+   reference: 'Surah Ar-Ra’d 13:28'
 },
 {
-arabic: 'لَا تَقْنَطُوا مِنْ رَحْمَةِ اللَّهِ',
-meaning: 'Do not despair of the mercy of Allah.',
-reference: 'Surah Az-Zumar 39:53'
+   arabic: 'لَا تَقْنَطُوا مِنْ رَحْمَةِ اللَّهِ',
+   meaning: 'Do not despair of the mercy of Allah.',
+   reference: 'Surah Az-Zumar 39:53'
 },
 {
-arabic: 'وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ',
-meaning: 'Whoever relies upon Allah, He is sufficient for them.',
-reference: 'Surah At-Talaq 65:3'
+   arabic: 'وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ',
+   meaning: 'Whoever relies upon Allah, He is sufficient for them.',
+   reference: 'Surah At-Talaq 65:3'
 },
 {
-arabic: 'وَلَا تَهِنُوا وَلَا تَحْزَنُوا',
-meaning: 'Do not lose heart and do not grieve.',
-reference: 'Surah Aal-e-Imran 3:139'
+   arabic: 'وَلَا تَهِنُوا وَلَا تَحْزَنُوا',
+   meaning: 'Do not lose heart and do not grieve.',
+   reference: 'Surah Aal-e-Imran 3:139'
 },
 {
-arabic: 'لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا',
-meaning: 'Allah does not burden a soul beyond what it can bear.',
-reference: 'Surah Al-Baqarah 2:286'
+   arabic: 'لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا',
+   meaning: 'Allah does not burden a soul beyond what it can bear.',
+   reference: 'Surah Al-Baqarah 2:286'
 },
 {
-arabic: 'ادْعُونِي أَسْتَجِبْ لَكُمْ',
-meaning: 'Call upon Me; I will respond to you.',
-reference: 'Surah Ghafir 40:60'
+   arabic: 'ادْعُونِي أَسْتَجِبْ لَكُمْ',
+   meaning: 'Call upon Me; I will respond to you.',
+   reference: 'Surah Ghafir 40:60'
 },
 {
-arabic: 'فَٱصْبِرْ صَبْرًا جَمِيلًا',
-meaning: 'So be patient with gracious patience.',
-reference: 'Surah Al-Ma’arij 70:5'
+   arabic: 'فَٱصْبِرْ صَبْرًا جَمِيلًا',
+   meaning: 'So be patient with gracious patience.',
+   reference: 'Surah Al-Ma’arij 70:5'
 }
 ];
 const today = new Date();
