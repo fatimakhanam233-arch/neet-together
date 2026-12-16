@@ -274,3 +274,86 @@
     }, 15000);
   };
 })();
+
+// NEET TOGETHER — CLOSED-APP PUSH SUBSCRIPTION
+
+(function () {
+  const VAPID_PUBLIC_KEY =
+    "BOYMQ-agL7KSNJAuByT1HdXjm46BI1nNelbQDheHYIupo0DG7yIjQKq1bfK37c8rwOtc_A94DwKihNcgI0ksKew";
+
+  function decodeVapidKey(key) {
+    const padding = "=".repeat((4 - key.length % 4) % 4);
+    const base64 = (key + padding)
+      .replace(/-/g, "+")
+      .replace(/_/g, "/");
+
+    return Uint8Array.from(
+      atob(base64),
+      character => character.charCodeAt(0)
+    );
+  }
+
+  async function subscribeForPush() {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+      throw new Error("Push notifications are not supported here.");
+    }
+
+    const sb = await window.ensureSupabase();
+    const { data: sessionData, error: sessionError } =
+      await sb.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    const user = sessionData.session?.user;
+    if (!user) throw new Error("Please log in first.");
+
+    const permission = await Notification.requestPermission();
+    if (permission !== "granted") {
+      throw new Error("Notification permission was not granted.");
+    }
+
+    const registration =
+      await navigator.serviceWorker.register("./sw.js");
+
+    let subscription =
+      await registration.pushManager.getSubscription();
+
+    if (!subscription) {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: decodeVapidKey(VAPID_PUBLIC_KEY)
+      });
+    }
+
+    const details = subscription.toJSON();
+
+    const { error } = await sb
+      .from("push_subscriptions")
+      .upsert({
+        user_id: user.id,
+        endpoint: details.endpoint,
+        p256dh_key: details.keys.p256dh,
+        auth_key: details.keys.auth
+      }, { onConflict: "endpoint" });
+
+    if (error) throw error;
+
+    return true;
+  }
+
+  const previousEnable = window.enableSalahNotifications;
+
+  window.enableSalahNotifications = async function () {
+    await previousEnable();
+
+    if (Notification.permission !== "granted") return;
+
+    try {
+      await subscribeForPush();
+      alert("Push notifications are now registered on this device! 🌙");
+    } catch (error) {
+      console.error("Push setup error:", error);
+      alert("Push setup needs attention: " + error.message);
+    }
+  };
+})();
