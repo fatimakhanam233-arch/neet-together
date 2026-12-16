@@ -498,64 +498,8 @@ function renderDashboard() {
   const quote = quoteList[new Date().getDate() % quoteList.length];
 
   return `
-  const quranVerses = [
-  {
-    arabic: 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا',
-    meaning: 'For indeed, with hardship comes ease.',
-    reference: 'Surah Ash-Sharh 94:5'
-  },
-  {
-    arabic: 'إِنَّ اللَّهَ مَعَ الصَّابِرِينَ',
-    meaning: 'Indeed, Allah is with the patient.',
-    reference: 'Surah Al-Baqarah 2:153'
-  },
-  {
-    arabic: 'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ',
-    meaning: 'Surely in the remembrance of Allah do hearts find comfort.',
-    reference: 'Surah Ar-Ra’d 13:28'
-  },
-  {
-    arabic: 'لَا تَقْنَطُوا مِنْ رَحْمَةِ اللَّهِ',
-    meaning: 'Do not despair of the mercy of Allah.',
-    reference: 'Surah Az-Zumar 39:53'
-  },
-  {
-    arabic: 'وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ',
-    meaning: 'Whoever relies upon Allah, He is sufficient for them.',
-    reference: 'Surah At-Talaq 65:3'
-  },
-  {
-    arabic: 'وَلَا تَهِنُوا وَلَا تَحْزَنُوا',
-    meaning: 'Do not lose heart and do not grieve.',
-    reference: 'Surah Aal-e-Imran 3:139'
-  },
-  {
-    arabic: 'لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا',
-    meaning: 'Allah does not burden a soul beyond what it can bear.',
-    reference: 'Surah Al-Baqarah 2:286'
-  }
-];
 
-const today = new Date();
-const utcDay = Math.floor(Date.UTC(
-  today.getUTCFullYear(),
-  today.getUTCMonth(),
-  today.getUTCDate()
-) / 86400000);
-
-const quranVerse =
-  quranVerses[((utcDay % quranVerses.length) + quranVerses.length) % quranVerses.length
-  {
-  arabic: 'ادْعُونِي أَسْتَجِبْ لَكُمْ',
-  meaning: 'Call upon Me; I will respond to you.',
-  reference: 'Surah Ghafir 40:60'
-},
-{
-  arabic: 'فَٱصْبِرْ صَبْرًا جَمِيلًا',
-  meaning: 'So be patient with gracious patience.',
-  reference: 'Surah Al-Ma’arij 70:5'
-}];
-    <h1 class="serif-title">Welcome, ${esc(profileName(S.me))} ♡</h1>
+<h1 class="serif-title">Welcome, ${esc(profileName(S.me))} ♡</h1>
     ${card('Daily Motivation ♡', `
      <p style="font-size:1.08rem;line-height:1.7;margin:8px 0">${esc(quote)}</p>
      <p class="muted-text">One small step today brings you closer to your white coat. ✨</p>
