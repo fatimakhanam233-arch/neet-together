@@ -560,7 +560,17 @@ const quranVerse =
      <p style="font-size:1.08rem;line-height:1.7;margin:8px 0">${esc(quote)}</p>
      <p class="muted-text">One small step today brings you closer to your white coat. ✨</p>
 `)}
-
+${card('Quranic Verse of the Day 🌙', `
+  <p dir="rtl" style="font-size:1.65rem;line-height:2;text-align:center;margin:12px 0">
+    ${esc(quranVerse.arabic)}
+  </p>
+  <p style="font-size:1.05rem;line-height:1.7;text-align:center">
+    ${esc(quranVerse.meaning)}
+  </p>
+  <p class="muted-text" style="text-align:center;margin-top:10px">
+    ${esc(quranVerse.reference)}
+  </p>
+`)}
     <div class="grid-2" style="margin-top:16px">
       <div class="card">
         <p class="muted-text">Pending Tasks</p>
