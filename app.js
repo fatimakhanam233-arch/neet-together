@@ -852,6 +852,12 @@ function renderSettings() {
         <button class="btn-primary full-width">Save Settings</button>
       </form>
     `)}
+    ${card('Private Chat Privacy 🔒', `
+      <p class="muted-text">Hide Private Chat from the navigation menu.</p>
+      <button class="btn-secondary full-width" onclick="togglePrivateChatVisibility()">
+        Hide / Show Private Chat
+      </button>
+    `)}
     ${card('Account', `
       <button class="btn-danger-ghost" onclick="handleLogout()">Sign Out</button>
     `)}
