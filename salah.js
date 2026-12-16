@@ -156,12 +156,22 @@
       const key = `neetSalahSent_${today}_${name}`;
       if (localStorage.getItem(key)) return;
 
-      new Notification(`Time for ${name} 🌙`, {
-        body: "Take a peaceful break for Salah. May your day be blessed.",
-        icon: "./icon-192.png"
-      });
+      if (!("serviceWorker" in navigator)) return;
 
-      localStorage.setItem(key, "yes");
+navigator.serviceWorker.ready
+  .then(registration => {
+    return registration.showNotification(`Time for ${name} 🌙`, {
+      body: "Take a peaceful break for Salah. May your day be blessed.",
+      icon: "./icon-192.png",
+      badge: "./icon-192.png"
+    });
+  })
+  .then(() => {
+    localStorage.setItem(key, "yes");
+  })
+  .catch(error => {
+    console.error("Salah notification error:", error);
+  });
     });
   }
 
