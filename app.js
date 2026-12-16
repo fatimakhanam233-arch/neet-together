@@ -421,6 +421,10 @@ for (let i = 0; i < requests.length; i++) {
 
 /* NAVIGATION */
 window.navigateTo = async function (route) {
+   if (route === 'chat') {
+    const allowed = await window.verifyPrivateChatPin();
+    if (!allowed) return;
+  }
   S.route = route;
 
   document.querySelectorAll('.nav-item, .bnav-item').forEach(el => {
