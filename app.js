@@ -1669,3 +1669,57 @@ window.applyPrivateChatVisibility = function () {
   if (sidebar) sidebar.style.display = hidden ? 'none' : '';
   if (more) more.style.display = hidden ? 'none' : '';
 };
+/* PRIVATE CHAT PIN */
+async function hashChatPin(pin, salt) {
+  const data = new TextEncoder().encode(salt + pin);
+  const hash = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(hash))
+    .map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+window.setPrivateChatPin = async function () {
+  const pin = document.getElementById('new-chat-pin')?.value || '';
+  const confirm = document.getElementById('confirm-chat-pin')?.value || '';
+
+  if (!/^\d{4,8}$/.test(pin)) {
+    showToast('PIN must be 4–8 digits.');
+    return;
+  }
+  if (pin !== confirm) {
+    showToast('PINs do not match.');
+    return;
+  }
+
+  const salt = Array.from(crypto.getRandomValues(new Uint8Array(16)))
+    .map(b => b.toString(16).padStart(2, '0')).join('');
+
+  const hash = await hashChatPin(pin, salt);
+  localStorage.setItem('neetChatPinSalt', salt);
+  localStorage.setItem('neetChatPinHash', hash);
+
+  showToast('Private Chat PIN saved 🔒');
+  renderCurrentRoute();
+};
+
+window.verifyPrivateChatPin = async function () {
+  const salt = localStorage.getItem('neetChatPinSalt');
+  const savedHash = localStorage.getItem('neetChatPinHash');
+
+  if (!salt || !savedHash) {
+    showToast('Please create your PIN in Settings first.');
+    S.route = 'settings';
+    renderCurrentRoute();
+    return false;
+  }
+
+  const entered = window.prompt('Enter your Private Chat PIN 🔒');
+  if (!entered) return false;
+
+  const hash = await hashChatPin(entered, salt);
+  if (hash !== savedHash) {
+    showToast('Incorrect PIN.');
+    return false;
+  }
+
+  return true;
+};
