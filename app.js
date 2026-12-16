@@ -1205,250 +1205,17 @@ window.addEventListener('unhandledrejection', event => {
 });
 
 console.log('NEET Together app.js loaded successfully ♡');
-/* =====================================
-   NEET TOGETHER ♡
-   STUDY STREAK + LIVE LOCATION
-===================================== */
-
-window.studyLocationWatch = null;
-window.studyLocationChannel = null;
-
-const studyDB = () => window.sb;
-
-function studyToday() {
-  const d = new Date();
-  return [
-    d.getFullYear(),
-    String(d.getMonth() + 1).padStart(2, "0"),
-    String(d.getDate()).padStart(2, "0")
-  ].join("-");
-}
-
-// =====================================
-// STUDY STREAKS
-// =====================================
-
-window.recordStudyMinutes = async function (minutes) {
-  const user = STATE.user;
-  const room = STATE.room;
-  const db = studyDB();
-
-  if (!user || !room || !db) return;
-
-  const today = studyToday();
-
-  const { data, error } = await db
-    .from("study_days")
-    .select("study_minutes")
-    .eq("room_id", room.id)
-    .eq("user_id", user.id)
-    .eq("study_date", today)
-    .maybeSingle();
-
-  if (error) {
-    console.error("Study streak:", error);
-    return;
-  }
-
-  const total = (data?.study_minutes || 0) + minutes;
-
-  const { error: saveError } = await db
-    .from("study_days")
-    .upsert({
-      room_id: room.id,
-      user_id: user.id,
-      study_date: today,
-      study_minutes: total
-    }, {
-      onConflict: "room_id,user_id,study_date"
-    });
-
-  if (saveError) console.error(saveError);
-  await window.loadStudyStreak();
-};
-
-window.loadStudyStreak = async function () {
-  const user = STATE.user;
-  const room = STATE.room;
-  const db = studyDB();
-
-  if (!user || !room || !db) return null;
-
-  const { data, error } = await db
-    .from("study_days")
-    .select("study_date,study_minutes")
-    .eq("room_id", room.id)
-    .eq("user_id", user.id)
-    .order("study_date", { ascending: false });
-
-  if (error) {
-    console.error(error);
-    return null;
-  }
-
-  const completed = (data || [])
-    .filter(x => x.study_minutes >= 60)
-    .map(x => x.study_date);
-
-  const today = studyToday();
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-
-  const yesterdayKey = [
-    yesterday.getFullYear(),
-    String(yesterday.getMonth() + 1).padStart(2, "0"),
-    String(yesterday.getDate()).padStart(2, "0")
-  ].join("-");
-
-  let streak = 0;
-  let cursor = completed.includes(today)
-    ? new Date(today + "T12:00:00")
-    : completed.includes(yesterdayKey)
-      ? new Date(yesterdayKey + "T12:00:00")
-      : null;
-
-  while (cursor) {
-    const key = [
-      cursor.getFullYear(),
-      String(cursor.getMonth() + 1).padStart(2, "0"),
-      String(cursor.getDate()).padStart(2, "0")
-    ].join("-");
-
-    if (!completed.includes(key)) break;
-
-    streak++;
-    cursor.setDate(cursor.getDate() - 1);
-  }
-
-  return {
-    currentStreak: streak,
-    completedDays: completed,
-    totalDays: completed.length
-  };
-};
-
-// =====================================
-// LIVE LOCATION SHARING
-// =====================================
-
-window.startLiveLocation = async function () {
-  if (!navigator.geolocation) {
-    alert("Location is not supported by this browser.");
-    return;
-  }
-
-  if (!STATE.user || !STATE.room) {
-    alert("Please join your study room first.");
-    return;
-  }
-
-  if (!window.isSecureContext) {
-    alert("Live location requires HTTPS.");
-    return;
-  }
-
-  navigator.geolocation.getCurrentPosition(
-    async () => {
-      if (window.studyLocationWatch !== null) {
-        navigator.geolocation.clearWatch(
-          window.studyLocationWatch
-        );
-      }
-
-      window.studyLocationWatch =
-        navigator.geolocation.watchPosition(
-          async position => {
-            const { latitude, longitude } = position.coords;
-
-            const { error } = await studyDB()
-              .from("live_locations")
-              .upsert({
-                room_id: STATE.room.id,
-                user_id: STATE.user.id,
-                latitude,
-                longitude,
-                sharing: true,
-                updated_at: new Date().toISOString()
-              }, {
-                onConflict: "room_id,user_id"
-              });
-
-            if (error) console.error(error);
-          },
-          error => {
-            console.error("Location error:", error);
-            alert("Location update failed. Check permissions.");
-          },
-          {
-            enableHighAccuracy: true,
-            maximumAge: 5000,
-            timeout: 15000
-          }
-        );
-
-      await window.loadPartnerLiveLocation();
-    },
-    error => {
-      alert("Please allow location permission to continue.");
-      console.error(error);
-    },
-    { enableHighAccuracy: true, timeout: 15000 }
-  );
-};
-
-window.stopLiveLocation = async function () {
-  if (window.studyLocationWatch !== null) {
-    navigator.geolocation.clearWatch(
-      window.studyLocationWatch
-    );
-    window.studyLocationWatch = null;
-  }
-
-  if (!STATE.user || !STATE.room) return;
-
-  const { error } = await studyDB()
-    .from("live_locations")
-    .update({
-      sharing: false,
-      latitude: null,
-      longitude: null,
-      updated_at: new Date().toISOString()
-    })
-    .eq("room_id", STATE.room.id)
-    .eq("user_id", STATE.user.id);
-
-  if (error) console.error(error);
-};
-
-window.loadPartnerLiveLocation = async function () {
-  if (!STATE.user || !STATE.room) return [];
-
-  const { data, error } = await studyDB()
-    .from("live_locations")
-    .select("*")
-    .eq("room_id", STATE.room.id)
-    .eq("sharing", true)
-    .neq("user_id", STATE.user.id);
-
-  if (error) {
-    console.error(error);
-    return [];
-  }
-
-  return data || [];
-};
-
 /* =========================================
    NEET TOGETHER ♡
-   COMPLETE STREAK + LIVE LOCATION MODULE
+   STUDY STREAK + LIVE LOCATION
+   Replace app.js from line 1135 to the end
 ========================================= */
-
-window.studyLocationWatch = null;
-window.studyLocationChannel = null;
 
 const STUDY_GOAL_MINUTES = 60;
 
-// DATE HELPERS
+window.studyLocationWatch = null;
+window.studyLocationChannel = null;
+
 function studyDateKey(date) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -1457,28 +1224,24 @@ function studyDateKey(date) {
 }
 
 function shiftStudyDate(key, amount) {
-  const d = new Date(key + 'T12:00:00');
-  d.setDate(d.getDate() + amount);
-  return studyDateKey(d);
+  const date = new Date(`${key}T12:00:00`);
+  date.setDate(date.getDate() + amount);
+  return studyDateKey(date);
 }
 
-// CALCULATE STREAK
 function calculateStudyStats(rows) {
   const completed = [...new Set(
     (rows || [])
-      .filter(x => Number(x.study_minutes) >= STUDY_GOAL_MINUTES)
-      .map(x => x.study_date)
+      .filter(row => Number(row.study_minutes) >= STUDY_GOAL_MINUTES)
+      .map(row => row.study_date)
   )].sort();
 
   const today = todayISO();
   const yesterday = shiftStudyDate(today, -1);
-
   let current = 0;
   let cursor = completed.includes(today)
     ? today
-    : completed.includes(yesterday)
-      ? yesterday
-      : null;
+    : completed.includes(yesterday) ? yesterday : null;
 
   while (cursor && completed.includes(cursor)) {
     current++;
@@ -1490,16 +1253,12 @@ function calculateStudyStats(rows) {
   let previous = null;
 
   for (const date of completed) {
-    run = previous && shiftStudyDate(previous, 1) === date
-      ? run + 1
-      : 1;
-
+    run = previous && shiftStudyDate(previous, 1) === date ? run + 1 : 1;
     longest = Math.max(longest, run);
     previous = date;
   }
 
-  const todayRow = (rows || []).find(x => x.study_date === today);
-
+  const todayRow = (rows || []).find(row => row.study_date === today);
   return {
     current,
     longest,
@@ -1509,48 +1268,15 @@ function calculateStudyStats(rows) {
   };
 }
 
-// LOAD BOTH PARTNERS' STUDY DAYS
-window.loadStudyStats = async function () {
-  if (!S.room || !S.user) return;
-
-  const { data, error } = await db()
-    .from('study_days')
-    .select('user_id,study_date,study_minutes')
-    .eq('room_id', S.room.id)
-    .order('study_date', { ascending: true });
-
-  if (error) {
-    console.error('Study stats:', error);
-    return;
-  }
-
-  S.studyDays = data || [];
-
-  S.streakStats = calculateStudyStats(
-    S.studyDays.filter(x => x.user_id === S.user.id)
-  );
-
-  S.partnerStreakStats = calculateStudyStats(
-    S.studyDays.filter(x =>
-      x.user_id === S.partner?.id
-    )
-  );
-
-  if (S.route === 'dashboard') {
-    renderStreakWidget();
-  }
-};
-
-// RECORD COMPLETED STUDY MINUTES
+/* Save completed focus-session minutes to study_days.
+   Called by the existing focus timer when a session finishes. */
 window.recordStudyMinutes = async function (minutes) {
   if (!S.user || !S.room) return;
 
-  minutes = Math.floor(Number(minutes));
-
-  if (!Number.isFinite(minutes) || minutes <= 0) return;
+  const amount = Math.floor(Number(minutes));
+  if (!Number.isFinite(amount) || amount <= 0) return;
 
   const today = todayISO();
-
   const { data, error } = await db()
     .from('study_days')
     .select('study_minutes')
@@ -1561,8 +1287,7 @@ window.recordStudyMinutes = async function (minutes) {
 
   if (error) throw error;
 
-  const total = Number(data?.study_minutes || 0) + minutes;
-
+  const total = Number(data?.study_minutes || 0) + amount;
   const { error: saveError } = await db()
     .from('study_days')
     .upsert({
@@ -1570,122 +1295,102 @@ window.recordStudyMinutes = async function (minutes) {
       user_id: S.user.id,
       study_date: today,
       study_minutes: total
-    }, {
-      onConflict: 'room_id,user_id,study_date'
-    });
+    }, { onConflict: 'room_id,user_id,study_date' });
 
   if (saveError) throw saveError;
-
   await window.loadStudyStats();
 };
 
-// MONTHLY CALENDAR
-window.changeStreakMonth = function (amount) {
-  const d = new Date(
-    S.streakCalendarYear,
-    S.streakCalendarMonth + amount,
-    1
+/* Load both partners' study totals and calculate streaks. */
+window.loadStudyStats = async function () {
+  if (!S.user || !S.room) return;
+
+  const { data, error } = await db()
+    .from('study_days')
+    .select('user_id,study_date,study_minutes')
+    .eq('room_id', S.room.id)
+    .order('study_date', { ascending: true });
+
+  if (error) {
+    console.error('Study streaks:', error);
+    const el = $('streak-widget');
+    if (el) el.innerHTML = `<p class="muted-text">Streak data unavailable: ${esc(error.message)}</p>`;
+    return;
+  }
+
+  S.studyDays = data || [];
+  S.streakStats = calculateStudyStats(
+    S.studyDays.filter(row => row.user_id === S.user.id)
+  );
+  S.partnerStreakStats = calculateStudyStats(
+    S.studyDays.filter(row => row.user_id === S.partner?.id)
   );
 
-  S.streakCalendarMonth = d.getMonth();
-  S.streakCalendarYear = d.getFullYear();
+  if (S.route === 'dashboard') window.renderStreakWidget();
+};
 
-  renderStreakWidget();
+window.changeStreakMonth = function (amount) {
+  const date = new Date(S.streakCalendarYear, S.streakCalendarMonth + amount, 1);
+  S.streakCalendarMonth = date.getMonth();
+  S.streakCalendarYear = date.getFullYear();
+  window.renderStreakWidget();
 };
 
 function buildStreakCalendar() {
   const year = S.streakCalendarYear;
   const month = S.streakCalendarMonth;
-
-  const first = new Date(year, month, 1).getDay();
-  const days = new Date(year, month + 1, 0).getDate();
-
-  const completed = new Set(
-    S.streakStats?.completed || []
-  );
-
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const completed = new Set(S.streakStats?.completed || []);
   let html = `
     <div class="flex-between" style="margin-bottom:12px">
-      <button class="btn-secondary"
-        onclick="changeStreakMonth(-1)">‹</button>
-      <strong>${new Date(year, month).toLocaleDateString(
-        'en-IN', { month: 'long', year: 'numeric' }
-      )}</strong>
-      <button class="btn-secondary"
-        onclick="changeStreakMonth(1)">›</button>
+      <button class="btn-secondary" onclick="changeStreakMonth(-1)">‹</button>
+      <strong>${new Date(year, month, 1).toLocaleDateString('en-IN', {month:'long',year:'numeric'})}</strong>
+      <button class="btn-secondary" onclick="changeStreakMonth(1)">›</button>
     </div>
     <div class="grid-7" style="text-align:center">
-      ${['S','M','T','W','T','F','S'].map(d =>
-        `<strong class="muted-text">${d}</strong>`
-      ).join('')}
+      ${['S','M','T','W','T','F','S'].map(day => `<strong class="muted-text">${day}</strong>`).join('')}
   `;
 
-  for (let i = 0; i < first; i++) {
-    html += '<span></span>';
-  }
+  for (let i = 0; i < firstDay; i++) html += '<span></span>';
 
-  for (let day = 1; day <= days; day++) {
+  for (let day = 1; day <= daysInMonth; day++) {
     const key = studyDateKey(new Date(year, month, day));
     const done = completed.has(key);
-
-    html += `
-      <div style="
-        padding:8px 2px;
-        border-radius:10px;
-        text-align:center;
-        background:${done ? '#16845b' : 'var(--surface-secondary, #eee)'};
-        color:${done ? '#fff' : 'inherit'};
-      ">
-        ${done ? '✓' : day}
-      </div>
-    `;
+    html += `<div style="padding:8px 2px;border-radius:10px;text-align:center;background:${done ? '#16845b' : 'var(--surface-secondary, #eee)'};color:${done ? '#fff' : 'inherit'}">${done ? '✓' : day}</div>`;
   }
 
-  html += '</div>';
-  return html;
+  return html + '</div>';
 }
 
-// RENDER STREAK WIDGET
 window.renderStreakWidget = function () {
   const el = $('streak-widget');
   if (!el) return;
 
-  const me = S.streakStats || {
-    current: 0, longest: 0, todayMinutes: 0
-  };
-
-  const partner = S.partnerStreakStats || {
-    current: 0, longest: 0
-  };
+  const mine = S.streakStats || {current:0,longest:0,todayMinutes:0};
+  const partner = S.partnerStreakStats || {current:0,longest:0};
 
   el.innerHTML = `
     <div class="grid-2">
       <div class="sub-card">
         <p class="muted-text">Your Current Streak</p>
-        <h2 class="serif-title">🔥 ${me.current} days</h2>
+        <h2 class="serif-title">🔥 ${mine.current} days</h2>
       </div>
       <div class="sub-card">
-        <p class="muted-text">Longest Streak</p>
-        <h2 class="serif-title">${me.longest} days</h2>
+        <p class="muted-text">Your Longest Streak</p>
+        <h2 class="serif-title">${mine.longest} days</h2>
       </div>
       <div class="sub-card">
-        <p class="muted-text">Today's Study</p>
-        <h2>${me.todayMinutes} min</h2>
+        <p class="muted-text">Today's Focus Time</p>
+        <h2>${mine.todayMinutes} min</h2>
       </div>
       <div class="sub-card">
-        <p class="muted-text">Partner's Streak</p>
+        <p class="muted-text">Partner's Current Streak</p>
         <h2 class="serif-subtitle">🔥 ${partner.current} days</h2>
       </div>
     </div>
-
-    <p class="muted-text" style="margin-top:12px">
-      Daily streak goal: ${STUDY_GOAL_MINUTES} minutes
-    </p>
-
-    ${progressBar(
-      Math.min(100, me.todayMinutes / STUDY_GOAL_MINUTES * 100)
-    )}
-
+    <p class="muted-text" style="margin-top:12px">Daily streak goal: ${STUDY_GOAL_MINUTES} focused minutes</p>
+    ${progressBar(Math.min(100, mine.todayMinutes / STUDY_GOAL_MINUTES * 100))}
     <div style="margin-top:18px">
       <h3>Monthly Study Calendar 📅</h3>
       ${buildStreakCalendar()}
@@ -1693,172 +1398,203 @@ window.renderStreakWidget = function () {
   `;
 };
 
-// LOCATION: LOAD
+/* Location is shared only after the user presses Start and grants
+   the browser's location permission. Sharing stops when Stop is pressed. */
 window.loadLiveLocations = async function () {
   if (!S.user || !S.room) return [];
 
   const { data, error } = await db()
     .from('live_locations')
-    .select('*')
+    .select('user_id,latitude,longitude,sharing,updated_at')
     .eq('room_id', S.room.id)
     .eq('sharing', true)
     .neq('user_id', S.user.id);
 
   if (error) {
-    console.error(error);
+    console.error('Live locations:', error);
+    const el = $('location-widget');
+    if (el) el.innerHTML = `<p class="muted-text">Location data unavailable: ${esc(error.message)}</p>`;
     return [];
   }
 
   S.liveLocations = data || [];
-  renderLiveLocationWidget();
-
+  window.renderLiveLocationWidget();
   return S.liveLocations;
 };
 
-// LOCATION: RENDER
 window.renderLiveLocationWidget = function () {
   const el = $('location-widget');
   if (!el) return;
 
   const partner = S.liveLocations?.[0];
+  const sharing = S.myLocationSharing === true;
+  let partnerContent = '<p class="muted-text">Your partner is not sharing their location.</p>';
 
-  const mySharing = S.myLocationSharing === true;
-
-  let partnerHTML = `
-    <p class="muted-text">Your partner is not sharing their location.</p>
-  `;
-
-  if (partner) {
+  if (partner && Number.isFinite(Number(partner.latitude)) && Number.isFinite(Number(partner.longitude))) {
     const lat = Number(partner.latitude);
     const lng = Number(partner.longitude);
-
-    if (Number.isFinite(lat) && Number.isFinite(lng)) {
-      partnerHTML = `
-        <p class="pill">Partner is sharing 📍</p>
-        <p class="muted-text">
-          Updated: ${new Date(partner.updated_at).toLocaleTimeString()}
-        </p>
-        <button class="btn-secondary full-width"
-          onclick="openPartnerMap(${lat},${lng})">
-          Open Partner Location in Maps
-        </button>
-      `;
-    }
+    partnerContent = `
+      <p class="pill">Partner is sharing 📍</p>
+      <p class="muted-text">Last updated: ${new Date(partner.updated_at).toLocaleString()}</p>
+      <button class="btn-secondary full-width" onclick="openPartnerMap(${lat},${lng})">Open Partner Location in Maps</button>
+    `;
   }
 
   el.innerHTML = `
     <div class="sub-card">
-      <p><strong>Your Location Sharing</strong></p>
-      <p class="muted-text">
-        ${mySharing ? 'Your location is being shared.' : 'Location sharing is OFF.'}
-      </p>
-      <button class="${mySharing ? 'btn-danger-ghost' : 'btn-primary'} full-width"
-        onclick="${mySharing ? 'stopLiveLocation()' : 'startLiveLocation()'}">
-        ${mySharing ? 'Stop Sharing' : 'Start Sharing 📍'}
+      <strong>Your Location Sharing</strong>
+      <p class="muted-text">${sharing ? 'ON — your partner can see your latest shared location.' : 'OFF — your location is private.'}</p>
+      <button class="${sharing ? 'btn-danger-ghost' : 'btn-primary'} full-width" onclick="${sharing ? 'stopLiveLocation()' : 'startLiveLocation()'}">
+        ${sharing ? 'Stop Sharing' : 'Start Sharing 📍'}
       </button>
     </div>
-
     <div class="sub-card" style="margin-top:12px">
       <strong>Partner's Location</strong>
-      ${partnerHTML}
+      ${partnerContent}
     </div>
+    <p class="muted-text" style="margin-top:8px">Location is shared only with your joined study-room partner. Keep sharing on only when you both agree.</p>
   `;
 };
 
-// LOCATION: START
 window.startLiveLocation = async function () {
   if (!navigator.geolocation) {
-    showToast('Location is not supported by this browser.');
+    showToast('This browser does not support location sharing.');
     return;
   }
-
   if (!window.isSecureContext) {
-    showToast('Live location requires a secure HTTPS page.');
+    showToast('Location sharing requires HTTPS.');
     return;
   }
-
-  if (!S.user || !S.room) return;
-
-  if (!confirm('Share your live location with your study partner?')) {
+  if (!S.user || !S.room) {
+    showToast('Please sign in to your study room first.');
     return;
   }
+  if (!confirm('Share your live location with your study-room partner until you press Stop Sharing?')) return;
 
   try {
     const position = await new Promise((resolve, reject) => {
-      navigator.geolocation.getCurrentPosition(
-        resolve,
-        reject,
-        { enableHighAccuracy: true, timeout: 15000 }
-      );
+      navigator.geolocation.getCurrentPosition(resolve, reject, {
+        enableHighAccuracy: true,
+        timeout: 20000,
+        maximumAge: 0
+      });
     });
 
     const savePosition = async pos => {
-      const { latitude, longitude } = pos.coords;
-
-      const { error } = await db()
-        .from('live_locations')
-        .upsert({
-          room_id: S.room.id,
-          user_id: S.user.id,
-          latitude,
-          longitude,
-          sharing: true,
-          updated_at: new Date().toISOString()
-        }, {
-          onConflict: 'room_id,user_id'
-        });
-
+      const {latitude, longitude} = pos.coords;
+      const {error} = await db().from('live_locations').upsert({
+        room_id: S.room.id,
+        user_id: S.user.id,
+        latitude,
+        longitude,
+        sharing: true,
+        updated_at: new Date().toISOString()
+      }, {onConflict:'room_id,user_id'});
       if (error) throw error;
     };
 
     await savePosition(position);
 
     if (window.studyLocationWatch !== null) {
-      navigator.geolocation.clearWatch(
-        window.studyLocationWatch
-      );
+      navigator.geolocation.clearWatch(window.studyLocationWatch);
     }
 
     S.myLocationSharing = true;
+    window.renderLiveLocationWidget();
 
-    window.studyLocationWatch =
-      navigator.geolocation.watchPosition(
-        pos => savePosition(pos).catch(error => {
-          console.error('Location update failed:', error);
-        }),
-        error => {
-          console.error(error);
-          showToast('Location update failed. Check permissions.');
-        },
-        {
-          enableHighAccuracy: true,
-          maximumAge: 5000,
-          timeout: 15000
-        }
-      );
+    window.studyLocationWatch = navigator.geolocation.watchPosition(
+      pos => savePosition(pos).catch(error => {
+        console.error('Location update failed:', error);
+        showToast('Could not update location. Check your connection.');
+      }),
+      error => {
+        console.error('Location permission/update error:', error);
+        showToast('Location update stopped. Check browser location permission.');
+      },
+      {enableHighAccuracy:true, maximumAge:5000, timeout:20000}
+    );
 
-    showToast('Live location sharing started ♡');
-    renderLiveLocationWidget();
-
+    await window.loadLiveLocations();
+    showToast('Live location sharing is ON ♡');
   } catch (error) {
     console.error(error);
-    showToast('Unable to access location. Please check permission.');
+    showToast(error.code === 1 ? 'Location permission was denied.' : 'Could not get your location. Try again.');
   }
 };
 
-// LOCATION: STOP
 window.stopLiveLocation = async function () {
-  if (window.studyLocationWatch !== null) {
-    navigator.geolocation.clearWatch(
-      window.studyLocationWatch
-    );
+  if (window.studyLocationWatch !== null && navigator.geolocation) {
+    navigator.geolocation.clearWatch(window.studyLocationWatch);
     window.studyLocationWatch = null;
   }
 
   if (!S.user || !S.room) return;
 
   try {
-    const { error } = await db()
+    const {error} = await db().from('live_locations').upsert({
+      room_id: S.room.id,
+      user_id: S.user.id,
+      latitude: null,
+      longitude: null,
+      sharing: false,
+      updated_at: new Date().toISOString()
+    }, {onConflict:'room_id,user_id'});
+
+    if (error) throw error;
+    S.myLocationSharing = false;
+    window.renderLiveLocationWidget();
+    showToast('Location sharing stopped.');
+  } catch (error) {
+    errorMessage(error);
+  }
+};
+
+window.openPartnerMap = function (latitude, longitude) {
+  const lat = Number(latitude);
+  const lng = Number(longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+  window.open(`https://www.google.com/maps?q=${lat},${lng}`, '_blank', 'noopener,noreferrer');
+};
+
+window.subscribeLiveLocation = function () {
+  if (!S.room || !S.user) return;
+
+  if (window.studyLocationChannel) {
+    db().removeChannel(window.studyLocationChannel);
+  }
+
+  window.studyLocationChannel = db()
+    .channel(`neet-live-location-${S.room.id}`)
+    .on('postgres_changes', {
+      event: '*',
+      schema: 'public',
+      table: 'live_locations',
+      filter: `room_id=eq.${S.room.id}`
+    }, () => window.loadLiveLocations().catch(console.error))
+    .subscribe();
+};
+
+window.loadMyLocationStatus = async function () {
+  if (!S.user || !S.room) return;
+
+  const {data, error} = await db()
+    .from('live_locations')
+    .select('sharing')
+    .eq('room_id', S.room.id)
+    .eq('user_id', S.user.id)
+    .maybeSingle();
+
+  if (error) {
+    console.error('My location status:', error);
+    S.myLocationSharing = false;
+    window.renderLiveLocationWidget();
+    return;
+  }
+
+  // A browser watch cannot survive a reload. Clear stale "sharing" status
+  // rather than showing a false live status.
+  if (window.studyLocationWatch === null && data?.sharing === true) {
+    const {error: stopError} = await db()
       .from('live_locations')
       .update({
         sharing: false,
@@ -1869,97 +1605,20 @@ window.stopLiveLocation = async function () {
       .eq('room_id', S.room.id)
       .eq('user_id', S.user.id);
 
-    if (error) throw error;
-
-    S.myLocationSharing = false;
-    showToast('Live location sharing stopped.');
-    renderLiveLocationWidget();
-
-  } catch (error) {
-    errorMessage(error);
-  }
-};
-
-// OPEN MAP
-window.openPartnerMap = function (lat, lng) {
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-
-  window.open(
-    `https://www.google.com/maps?q=${lat},${lng}`,
-    '_blank',
-    'noopener'
-  );
-};
-
-// REALTIME LOCATION
-window.subscribeLiveLocation = function () {
-  if (!S.room || !S.user) return;
-
-  if (window.studyLocationChannel) {
-    db().removeChannel(window.studyLocationChannel);
+    if (stopError) console.error(stopError);
   }
 
-  window.studyLocationChannel = db()
-    .channel('neet-live-location-' + S.room.id)
-    .on('postgres_changes', {
-      event: '*',
-      schema: 'public',
-      table: 'live_locations',
-      filter: 'room_id=eq.' + S.room.id
-    }, () => {
-      window.loadLiveLocations();
-    })
-    .subscribe();
+  S.myLocationSharing = window.studyLocationWatch !== null;
+  window.renderLiveLocationWidget();
 };
 
-// LOAD MY SHARING STATUS
-window.loadMyLocationStatus = async function () {
-  if (!S.user || !S.room) return;
-
-  const { data, error } = await db()
-    .from('live_locations')
-    .select('sharing')
-    .eq('room_id', S.room.id)
-    .eq('user_id', S.user.id)
-    .maybeSingle();
-
-  if (error) {
-    console.error(error);
-    return;
-  }
-
-  if (window.studyLocationWatch !== null) {
-    S.myLocationSharing = true;
-  } else {
-    S.myLocationSharing = false;
-
-    if (data?.sharing === true) {
-      const { error: stopError } = await db()
-        .from('live_locations')
-        .update({
-          sharing: false,
-          latitude: null,
-          longitude: null
-        })
-        .eq('room_id', S.room.id)
-        .eq('user_id', S.user.id);
-
-      if (stopError) console.error(stopError);
-    }
-  }
-
-  renderLiveLocationWidget();
-};
-
-// INITIALIZE DASHBOARD FEATURES
 window.loadDashboardFeatures = async function () {
   await Promise.all([
     window.loadStudyStats(),
     window.loadMyLocationStatus(),
     window.loadLiveLocations()
   ]);
-
   window.subscribeLiveLocation();
 };
 
-console.log('NEET Together streak and location module loaded ♡');
+console.log('NEET Together streak and live location module loaded ♡');
