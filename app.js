@@ -494,7 +494,10 @@ function renderDashboard() {
 
   return `
     <h1 class="serif-title">Welcome, ${esc(profileName(S.me))} ♡</h1>
-    <p class="muted-text">${esc(quote)}</p>
+    ${card('Daily Motivation ♡', `
+     <p style="font-size:1.08rem;line-height:1.7;margin:8px 0">${esc(quote)}</p>
+     <p class="muted-text">One small step today brings you closer to your white coat. ✨</p>
+`)}
 
     <div class="grid-2" style="margin-top:16px">
       <div class="card">
