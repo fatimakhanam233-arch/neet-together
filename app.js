@@ -465,6 +465,7 @@ function renderCurrentRoute() {
   };
 
   main.innerHTML = (pages[S.route] || renderDashboard)();
+  window.applyPrivateChatVisibility();
    if (S.route === 'salah' && typeof window.startSalahCompanion === 'function') {
   window.startSalahCompanion();
    }
