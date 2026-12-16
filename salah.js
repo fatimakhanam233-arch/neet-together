@@ -1,0 +1,276 @@
+
+/* NEET TOGETHER ♡ — SALAH COMPANION */
+
+(function () {
+  const prayers = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
+
+  const verse = {
+    arabic: "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا",
+    meaning: "So, surely with hardship comes ease.",
+    surah: "Surah Ash-Sharh",
+    reference: "94:5",
+    nextArabic: "إِنَّ مَعَ الْعُسْرِ يُسْرًا",
+    nextMeaning: "Surely with hardship comes ease.",
+    nextReference: "94:6"
+  };
+
+  const defaults = {
+    enabled: false,
+    Fajr: true,
+    Dhuhr: true,
+    Asr: true,
+    Maghrib: true,
+    Isha: true
+  };
+
+  let timings = null;
+  let locationName = "Location not detected";
+  let timer = null;
+  let nextVerseVisible = false;
+
+  function getSettings() {
+    try {
+      return {
+        ...defaults,
+        ...JSON.parse(localStorage.getItem("neetSalahSettings") || "{}")
+      };
+    } catch {
+      return { ...defaults };
+    }
+  }
+
+  function saveSettings(settings) {
+    localStorage.setItem("neetSalahSettings", JSON.stringify(settings));
+  }
+
+  function getTime(name) {
+    return timings?.[name]?.slice(0, 5) || "--:--";
+  }
+
+  function timeToDate(value) {
+    const [hours, minutes] = value.split(":").map(Number);
+    const date = new Date();
+    date.setHours(hours, minutes, 0, 0);
+    return date;
+  }
+
+  function getNextPrayer() {
+    if (!timings) return null;
+
+    const now = new Date();
+
+    for (const name of prayers) {
+      const date = timeToDate(getTime(name));
+      if (date > now) return { name, date };
+    }
+
+    const tomorrow = timeToDate(getTime("Fajr"));
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    return { name: "Fajr", date: tomorrow };
+  }
+
+  function updateCountdown() {
+    const el = document.getElementById("salah-countdown");
+    if (!el || !timings) return;
+
+    const next = getNextPrayer();
+    if (!next) return;
+
+    const seconds = Math.max(0, Math.floor((next.date - new Date()) / 1000));
+    const hours = String(Math.floor(seconds / 3600)).padStart(2, "0");
+    const minutes = String(Math.floor((seconds % 3600) / 60)).padStart(2, "0");
+    const secs = String(seconds % 60).padStart(2, "0");
+
+    el.textContent = `${next.name} in ${hours}:${minutes}:${secs}`;
+  }
+
+  async function loadPrayerTimes() {
+    const status = document.getElementById("salah-status");
+    if (!navigator.geolocation) {
+      if (status) status.textContent = "Location is not supported by this browser.";
+      return;
+    }
+
+    if (status) status.textContent = "Requesting your location permission…";
+
+    navigator.geolocation.getCurrentPosition(async position => {
+      try {
+        const { latitude, longitude } = position.coords;
+        const timestamp = Math.floor(Date.now() / 1000);
+
+        const url = `https://api.aladhan.com/v1/timings/${timestamp}?latitude=${latitude}&longitude=${longitude}&method=4`;
+
+        const response = await fetch(url);
+        if (!response.ok) throw new Error("Prayer-time service unavailable.");
+
+        const result = await response.json();
+        if (result.code !== 200) throw new Error("Could not calculate prayer times.");
+
+        timings = result.data.timings;
+        const city = result.data.meta?.timezone || "Your local timezone";
+        locationName = city;
+
+        const statusEl = document.getElementById("salah-status");
+        if (statusEl) statusEl.textContent = `Prayer times detected automatically • ${city}`;
+
+        renderPrayerTimes();
+        updateCountdown();
+      } catch (error) {
+        if (status) status.textContent = error.message;
+      }
+    }, error => {
+      if (status) {
+        status.textContent =
+          error.code === 1
+            ? "Location permission was denied. Allow location access and try again."
+            : "Unable to detect your location. Please try again.";
+      }
+    }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+  }
+
+  function renderPrayerTimes() {
+    const el = document.getElementById("salah-times");
+    if (!el || !timings) return;
+
+    el.innerHTML = prayers.map(name => `
+      <div class="sub-card" style="margin-bottom:9px">
+        <div class="flex-between">
+          <strong>${name}</strong>
+          <strong class="pink">${getTime(name)}</strong>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function checkReminders() {
+    const settings = getSettings();
+    if (!settings.enabled || Notification.permission !== "granted" || !timings) return;
+
+    const now = new Date();
+    const current = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    const today = now.toISOString().slice(0, 10);
+
+    prayers.forEach(name => {
+      if (!settings[name] || getTime(name) !== current) return;
+
+      const key = `neetSalahSent_${today}_${name}`;
+      if (localStorage.getItem(key)) return;
+
+      new Notification(`Time for ${name} 🌙`, {
+        body: "Take a peaceful break for Salah. May your day be blessed.",
+        icon: "./icon-192.png"
+      });
+
+      localStorage.setItem(key, "yes");
+    });
+  }
+
+  window.toggleSalahReminder = async function (name, checked) {
+    const settings = getSettings();
+    settings[name] = checked;
+    saveSettings(settings);
+  };
+
+  window.enableSalahNotifications = async function () {
+    if (!("Notification" in window)) {
+      alert("Notifications are not supported in this browser.");
+      return;
+    }
+
+    const permission = await Notification.requestPermission();
+    const settings = getSettings();
+
+    if (permission === "granted") {
+      settings.enabled = true;
+      saveSettings(settings);
+      alert("Salah reminders enabled on this device. 🌙");
+    } else {
+      settings.enabled = false;
+      saveSettings(settings);
+      alert("Notification permission was not granted.");
+    }
+
+    renderSalahPage();
+  };
+
+  window.toggleNextQuranVerse = function () {
+    nextVerseVisible = !nextVerseVisible;
+    renderSalahPage();
+  };
+
+  window.renderSalahPage = function () {
+    const settings = getSettings();
+
+    return `
+      <h1 class="serif-title">Salah & Spirituality 🌙</h1>
+      <p class="muted-text">A peaceful pause in your NEET journey.</p>
+
+      <section class="card">
+        <h2 class="serif-subtitle">﷽ Quranic Verse of the Day</h2>
+        <p class="muted-text">${verse.surah} • ${verse.reference}</p>
+        <h2 dir="rtl" style="font-size:2rem;line-height:2;margin:18px 0;text-align:center">
+          ${verse.arabic}
+        </h2>
+        <p style="text-align:center">${verse.meaning}</p>
+        <hr>
+        ${nextVerseVisible ? `
+          <p class="muted-text">${verse.surah} • ${verse.nextReference}</p>
+          <h2 dir="rtl" style="font-size:1.8rem;line-height:2;margin:14px 0;text-align:center">
+            ${verse.nextArabic}
+          </h2>
+          <p style="text-align:center">${verse.nextMeaning}</p>
+        ` : ""}
+        <button class="btn-secondary full-width" style="margin-top:14px"
+          onclick="toggleNextQuranVerse()">
+          ${nextVerseVisible ? "Hide next verse" : "Read next verse →"}
+        </button>
+      </section>
+
+      <section class="card">
+        <h2 class="serif-subtitle">My Prayer Times 🕌</h2>
+        <p id="salah-status" class="muted-text">${locationName}</p>
+        <button class="btn-secondary" style="margin:12px 0"
+          onclick="loadSalahPrayerTimes()">
+          Detect my location / Refresh times
+        </button>
+        <div id="salah-times">
+          <p class="muted-text">Allow location access to calculate prayer times.</p>
+        </div>
+        <div class="sub-card" style="margin-top:12px;text-align:center">
+          <p class="muted-text">Next prayer countdown</p>
+          <h2 id="salah-countdown" class="serif-title">--:--:--</h2>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="serif-subtitle">Gentle Salah Reminders ♡</h2>
+        <p class="muted-text">Choose which prayers should remind you on this device.</p>
+        ${prayers.map(name => `
+          <label style="display:flex;align-items:center;justify-content:space-between;padding:10px 0">
+            <span>${name}</span>
+            <input type="checkbox" ${settings[name] ? "checked" : ""}
+              onchange="toggleSalahReminder('${name}', this.checked)">
+          </label>
+        `).join("")}
+        <button class="btn-primary full-width" style="margin-top:12px"
+          onclick="enableSalahNotifications()">
+          ${settings.enabled ? "Update notification permission" : "Enable Salah notifications"}
+        </button>
+        <p class="muted-text" style="margin-top:10px">
+          Reminders currently work while the app is open. Closed-app notifications need push setup.
+        </p>
+      </section>
+    `;
+  };
+
+  window.loadSalahPrayerTimes = loadPrayerTimes;
+
+  window.startSalahCompanion = function () {
+    if (timer) clearInterval(timer);
+    loadPrayerTimes();
+    timer = setInterval(() => {
+      updateCountdown();
+      checkReminders();
+    }, 15000);
+  };
+})();
