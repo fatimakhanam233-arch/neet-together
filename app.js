@@ -1686,6 +1686,7 @@ window.setPrivateChatPin = async function () {
 
   let secretChatUnlocked = false;
 
+
 window.verifyPrivateChatPin = async function () {
   if (secretChatUnlocked) {
     secretChatUnlocked = false;
@@ -1696,9 +1697,7 @@ window.verifyPrivateChatPin = async function () {
   const savedHash = localStorage.getItem('neetChatPinHash');
 
   if (!salt || !savedHash) {
-    showToast('Please create your PIN in Settings first.');
-    S.route = 'settings';
-    renderCurrentRoute();
+    showToast('Create your secret PIN using the Search bar first.');
     return false;
   }
 
@@ -1719,20 +1718,39 @@ window.unlockSecretChat = async function () {
   const input = document.getElementById('secret-chat-search');
   const entered = input?.value || '';
 
-  const salt = localStorage.getItem('neetChatPinSalt');
-  const savedHash = localStorage.getItem('neetChatPinHash');
-
-  if (!salt || !savedHash) {
-    showToast('Create your PIN in Settings first.');
+  if (!/^\d{4,8}$/.test(entered)) {
+    showToast('Enter a 4–8 digit PIN.');
     return;
   }
 
-  const hash = await hashChatPin(entered, salt);
+  let salt = localStorage.getItem('neetChatPinSalt');
+  let savedHash = localStorage.getItem('neetChatPinHash');
 
-  if (hash !== savedHash) {
-    showToast('Incorrect secret code.');
-    input.value = '';
-    return;
+  if (!salt || !savedHash) {
+    const confirmPin = window.prompt('Confirm your new 4–8 digit PIN:');
+
+    if (entered !== confirmPin) {
+      showToast('PINs do not match.');
+      input.value = '';
+      return;
+    }
+
+    salt = Array.from(crypto.getRandomValues(new Uint8Array(16)))
+      .map(b => b.toString(16).padStart(2, '0')).join('');
+
+    savedHash = await hashChatPin(entered, salt);
+    localStorage.setItem('neetChatPinSalt', salt);
+    localStorage.setItem('neetChatPinHash', savedHash);
+
+    showToast('Secret PIN created! Opening Private Chat...');
+  } else {
+    const hash = await hashChatPin(entered, salt);
+
+    if (hash !== savedHash) {
+      showToast('Incorrect secret code.');
+      input.value = '';
+      return;
+    }
   }
 
   secretChatUnlocked = true;
