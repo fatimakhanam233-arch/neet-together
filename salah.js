@@ -269,6 +269,11 @@ navigator.serviceWorker.ready
         <p class="muted-text" style="margin-top:10px">
           Reminders currently work while the app is open. Closed-app notifications need push setup.
         </p>
+        <button class="btn-secondary full-width"
+          style="margin-top:12px"
+          onclick="testSalahPush()">
+         🧪 Test Push Notification
+        </button>
       </section>
     `;
   };
