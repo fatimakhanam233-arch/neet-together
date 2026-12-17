@@ -74,6 +74,9 @@ window.STATE = {
 const S = window.STATE;
 let realtimeChannel = null;
 let presenceInterval = null;
+let typingChannel = null;
+let typingStopTimer = null;
+let partnerIsTyping = false;
 let dashboardChatUnlocked = false;
 function esc(value = '') {
   return String(value).replace(/[&<>"']/g, c => ({
@@ -390,6 +393,19 @@ async function bootStudyRoom() {
       event: '*', schema: 'public'
     }, () => refreshAllData().catch(console.error))
     .subscribe();
+     typingChannel = db().channel(`neet-chat-typing-${S.room.id}`)
+    .on('broadcast', { event: 'typing' }, ({ payload }) => {
+      if (!payload || payload.user_id === S.me.id) return;
+
+      partnerIsTyping = payload.typing === true;
+
+      document.querySelectorAll('[data-partner-typing]').forEach(el => {
+        el.textContent = partnerIsTyping
+          ? `${profileName(S.partner)} is typing…`
+          : '';
+      });
+    })
+    .subscribe();
 }
 
 /* LOAD ALL ROOM DATA */
@@ -616,11 +632,13 @@ function renderDashboardChat() {
         <div class="sub-card" style="margin:8px 0">
           <strong>${m.sender_id === S.me.id ? 'You' : esc(profileName(S.partner))}</strong>
           <p>${esc(m.content)}</p>
-          <p class="muted-text">${new Date(m.created_at).toLocaleString()}</p>
+          <p class="muted-text">${new Date(m.created_at).toLocaleString()}${m.sender_id === S.me.id ? (m.is_read ? ' · ✓✓ Seen' : ' · ✓ Sent') : ''}</p>
         </div>
       `).join('') : emptyState('Send your first message ♡')}
     </div>
-
+    
+    <p class="muted-text" data-partner-typing></p>
+   
     <form onsubmit="sendDashboardMessage(event)"
       class="flex-row" style="margin-top:12px">
       <input id="dashboard-chat-input"
@@ -1206,7 +1224,7 @@ function renderChat() {
           <div class="sub-card" style="margin:8px 0;${m.sender_id === S.me.id ? 'margin-left:12%;' : 'margin-right:12%;'}">
             <strong>${m.sender_id === S.me.id ? 'You' : esc(profileName(S.partner))}</strong>
             <p>${esc(m.content)}</p>
-            <p class="muted-text">${new Date(m.created_at).toLocaleString()}</p>
+            <p class="muted-text">${new Date(m.created_at).toLocaleString()}${m.sender_id === S.me.id ? (m.is_read ? ' · ✓✓ Seen' : ' · ✓ Sent') : ''}</p>
           </div>
         `).join('') : emptyState('Send your first message ♡')}
       </div>
@@ -1557,7 +1575,35 @@ window.resetFocusTimer = () => {
   S.timerSeconds = S.timerDurationMins * 60;
   updateTimerDisplay();
 };
+window.handleChatTyping = function (input) {
+  if (!S.me?.id || !typingChannel) return;
 
+  const typing = Boolean(input?.value?.trim());
+
+  typingChannel.send({
+    type: 'broadcast',
+    event: 'typing',
+    payload: { user_id: S.me.id, typing }
+  });
+
+  clearTimeout(typingStopTimer);
+
+  if (typing) {
+    typingStopTimer = setTimeout(window.stopChatTyping, 1800);
+  }
+};
+
+window.stopChatTyping = function () {
+  clearTimeout(typingStopTimer);
+
+  if (typingChannel && S.me?.id) {
+    typingChannel.send({
+      type: 'broadcast',
+      event: 'typing',
+      payload: { user_id: S.me.id, typing: false }
+    });
+  }
+};
 /* CHAT */
 window.sendMessage = async event => {
   event.preventDefault();
