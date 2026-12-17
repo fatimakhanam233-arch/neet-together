@@ -1661,7 +1661,10 @@ window.loadLiveLocations = async function () {
 window.renderLiveLocationWidget = function () {
   const el = $('location-widget');
   if (!el) return;
-
+ 
+  el.style.display = 'none';
+  return;
+ 
   const partner = S.liveLocations?.[0];
   const sharing = S.myLocationSharing === true;
   let partnerContent = '<p class="muted-text">Your partner is not sharing their location.</p>';
