@@ -725,7 +725,6 @@ ${card('Quranic Verse of the Day 🌙', `
       </div>
     </div>
 
-    onclick="togglePartnerCard('hidePartnerStudy')""
     ${renderDashboardChat()}
     ${card('Upcoming Study Tasks', renderTaskList(S.tasks.filter(t => !t.is_completed).slice(0, 5)))}
     ${card('Quick Actions', `
