@@ -724,7 +724,31 @@ ${card('Quranic Verse of the Day 🌙', `
         <h2 class="serif-title">${revised}</h2>
       </div>
     </div>
+${card('Our Study Room ♡', `
+  <div class="flex-row">
+    <div class="avatar">${esc(profileName(S.me).charAt(0).toUpperCase())}</div>
+    <div>
+      <strong>${esc(profileName(S.me))}</strong>
+      <p class="muted-text">${esc(S.me.study_status || 'Online')}</p>
+    </div>
+  </div>
 
+  <div id="partner-study-card"
+    style="${localStorage.getItem('hidePartnerStudy') === 'true' ? 'display:none' : ''}">
+    <div class="flex-row" style="margin-top:12px">
+      <div class="avatar">${esc(profileName(S.partner).charAt(0).toUpperCase())}</div>
+      <div>
+        <strong>${esc(profileName(S.partner))}</strong>
+        <p class="muted-text">${esc(S.partner?.study_status || 'Waiting for partner')}</p>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-secondary full-width"
+    onclick="togglePartnerCard('hidePartnerStudy')">
+    ${localStorage.getItem('hidePartnerStudy') === 'true' ? 'Show Partner' : 'Hide Partner'}
+  </button>
+`)}
     ${renderDashboardChat()}
     ${card('Upcoming Study Tasks', renderTaskList(S.tasks.filter(t => !t.is_completed).slice(0, 5)))}
     ${card('Quick Actions', `
