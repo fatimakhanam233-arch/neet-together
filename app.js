@@ -795,6 +795,19 @@ ${card('Quranic Verse of the Day 🌙', `
     ${esc(quranVerse.reference)}
   </p>
 `)}
+<div class="card" style="margin:16px 0;padding:18px;text-align:center">
+  <h2>🎯 NEET UG 2027</h2>
+  <div id="neet-countdown-days" style="font-size:3rem;font-weight:bold">—</div>
+  <p>Days remaining</p>
+  <p class="muted-text">Target date: 2 May 2027 (tentative)</p>
+  <hr>
+  <strong>Daily NEET reminder</strong>
+  <p class="muted-text">Choose your reminder time</p>
+  <input id="neet-reminder-time" type="time" value="19:00">
+  <button class="btn-primary" onclick="toggleNeetReminder()">Enable reminder</button>
+  <p id="neet-reminder-status" class="muted-text">Reminder is off.</p>
+  <small class="muted-text">The exam date is not yet officially confirmed by NTA.</small>
+</div>
     <div class="grid-2" style="margin-top:16px">
       <div class="card">
         <p class="muted-text">Pending Tasks</p>
