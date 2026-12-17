@@ -73,6 +73,7 @@ window.STATE = {
 
 const S = window.STATE;
 let realtimeChannel = null;
+let presenceInterval = null;
 let dashboardChatUnlocked = false;
 function esc(value = '') {
   return String(value).replace(/[&<>"']/g, c => ({
@@ -80,6 +81,57 @@ function esc(value = '') {
     '"': '&quot;', "'": '&#39;'
   })[c]);
 }
+
+function getPresenceLabel(profile) {
+  if (!profile?.last_active) return 'Offline · last seen unavailable';
+  const timestamp = new Date(profile.last_active).getTime();
+  if (!Number.isFinite(timestamp)) return 'Offline · last seen unavailable';
+  const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
+  if (seconds <= 75) return '🟢 Online';
+  if (seconds < 60 * 60) {
+    const mins = Math.max(1, Math.floor(seconds / 60));
+    return `Last seen ${mins} min${mins === 1 ? '' : 's'} ago`;
+  }
+  if (seconds < 24 * 60 * 60) {
+    const hours = Math.floor(seconds / 3600);
+    const mins = Math.floor((seconds % 3600) / 60);
+    return `Last seen ${hours}h ${mins}m ago`;
+  }
+  return `Last seen ${new Date(timestamp).toLocaleString([], {dateStyle:'medium', timeStyle:'short'})}`;
+}
+
+function presenceLine(profile, label = '') {
+  return `<p class="muted-text" style="margin:3px 0">${label ? `<strong>${esc(label)}</strong> · ` : ''}${esc(getPresenceLabel(profile))}</p>`;
+}
+
+async function updateMyPresence() {
+  if (!S.user?.id || !S.room?.id || document.visibilityState === 'hidden') return;
+  const now = new Date().toISOString();
+  const { error } = await db().from('profiles').update({
+    study_status: 'Online',
+    last_active: now
+  }).eq('id', S.user.id);
+  if (error) console.warn('Presence update failed:', error.message);
+  else if (S.me) {
+    S.me.last_active = now;
+    S.me.study_status = 'Online';
+  }
+}
+
+function startPresenceHeartbeat() {
+  if (presenceInterval) clearInterval(presenceInterval);
+  updateMyPresence().catch(error => console.warn('Presence update failed:', error));
+  presenceInterval = setInterval(() => {
+    updateMyPresence().catch(error => console.warn('Presence update failed:', error));
+  }, 30000);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    updateMyPresence().catch(error => console.warn('Presence update failed:', error));
+    refreshAllData().catch(error => console.warn('Presence refresh failed:', error));
+  }
+});
 
 function todayISO() {
   const d = new Date();
@@ -262,6 +314,10 @@ window.handlePasswordReset = async function (event) {
 /* LOGOUT */
 window.handleLogout = async function () {
   try {
+    if (presenceInterval) {
+      clearInterval(presenceInterval);
+      presenceInterval = null;
+    }
     if (S.me) {
       await db().from('profiles')
         .update({
@@ -314,11 +370,12 @@ async function bootStudyRoom() {
   $('app-shell')?.classList.remove('hidden');
 
   await db().from('profiles').update({
-    study_status: 'Studying ♡',
+    study_status: 'Online',
     last_active: new Date().toISOString()
   }).eq('id', S.user.id);
 
   await refreshAllData();
+  startPresenceHeartbeat();
 
   if (realtimeChannel) {
     await db().removeChannel(realtimeChannel);
@@ -541,7 +598,8 @@ function renderDashboardChat() {
   const recent = S.messages.slice(-30);
 
   return card('Our Private Chat 💌', `
-    <div style="display:flex;justify-content:flex-end">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      ${presenceLine(S.partner, profileName(S.partner))}
       <button class="btn-secondary"
         onclick="hideDashboardChat()">
         Hide Chat
@@ -737,7 +795,7 @@ ${card('Our Study Room ♡', `
     <div class="avatar">${esc(profileName(S.me).charAt(0).toUpperCase())}</div>
     <div>
       <strong>${esc(profileName(S.me))}</strong>
-      <p class="muted-text">${esc(S.me.study_status || 'Online')}</p>
+      ${presenceLine(S.me)}
     </div>
   </div>
 
@@ -747,7 +805,7 @@ ${card('Our Study Room ♡', `
       <div class="avatar">${esc(profileName(S.partner).charAt(0).toUpperCase())}</div>
       <div>
         <strong>${esc(profileName(S.partner))}</strong>
-        <p class="muted-text">${esc(S.partner?.study_status || 'Waiting for partner')}</p>
+        ${presenceLine(S.partner)}
       </div>
     </div>
   </div>
@@ -1138,6 +1196,7 @@ function renderFocus() {
 function renderChat() {
   return `
     <h1 class="serif-title">Our Private Chat 💌</h1>
+    ${card('Partner status', presenceLine(S.partner, profileName(S.partner)))}
     ${card('Messages', `
       <div id="chat-messages" class="chat-box" style="max-height:55vh;overflow-y:auto">
         ${S.messages.length ? S.messages.map(m => `
