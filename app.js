@@ -708,6 +708,60 @@ window.sendDashboardMessage = async function (event) {
   }
 };
 
+/* NEET COUNTDOWN + DAILY REMINDER */
+(function () {
+  const examDate = new Date(2027, 4, 2);
+
+  function updateNeetCountdown() {
+    const el = document.getElementById("neet-countdown-days");
+    if (el) {
+      const today = new Date();
+      const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      el.textContent = Math.max(0, Math.ceil((examDate - start) / 86400000));
+    }
+
+    const enabled = localStorage.getItem("neetReminderEnabled") === "true";
+    const time = localStorage.getItem("neetReminderTime") || "19:00";
+
+    const status = document.getElementById("neet-reminder-status");
+    if (status) status.textContent =
+      enabled ? "Daily reminder enabled at " + time : "Reminder is off.";
+
+    const input = document.getElementById("neet-reminder-time");
+    if (input && input.value !== time) input.value = time;
+
+    if (!enabled || Notification.permission !== "granted") return;
+
+    const now = new Date();
+    const current = String(now.getHours()).padStart(2, "0") + ":" +
+      String(now.getMinutes()).padStart(2, "0");
+
+    if (current === time &&
+        localStorage.getItem("neetReminderSentDate") !== now.toDateString()) {
+      new Notification("NEET Together 🎯", {
+        body: "Your daily NEET study reminder is here. Keep going! ♡"
+      });
+      localStorage.setItem("neetReminderSentDate", now.toDateString());
+    }
+  }
+
+  window.toggleNeetReminder = async function () {
+    const time = document.getElementById("neet-reminder-time")?.value || "19:00";
+
+    if (Notification.permission !== "granted") {
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") return;
+    }
+
+    localStorage.setItem("neetReminderTime", time);
+    localStorage.setItem("neetReminderEnabled", "true");
+    updateNeetCountdown();
+  };
+
+  setInterval(updateNeetCountdown, 1000);
+  window.addEventListener("load", updateNeetCountdown);
+})();
+
 /* DASHBOARD */
 function renderDashboard() {
   const pending = S.tasks.filter(t => !t.is_completed).length;
