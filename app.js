@@ -512,7 +512,12 @@ function renderCurrentRoute() {
 }
 
 /* DASHBOARD PRIVATE CHAT */
+
 function renderDashboardChat() {
+  if (localStorage.getItem('dashboardChatHidden') === 'true') {
+    return '';
+  }
+
   if (!dashboardChatUnlocked) {
     return card('Our Private Chat 💌', `
       <p class="muted-text">
@@ -528,29 +533,23 @@ function renderDashboardChat() {
   const recent = S.messages.slice(-30);
 
   return card('Our Private Chat 💌', `
+    <div style="display:flex;justify-content:flex-end">
+      <button class="btn-secondary"
+        onclick="hideDashboardChat()">
+        Hide Chat
+      </button>
+    </div>
+
     <div id="dashboard-chat-messages"
       class="chat-box"
       style="max-height:320px;overflow-y:auto">
-
       ${recent.length ? recent.map(m => `
-        <div class="sub-card"
-          style="margin:8px 0;${
-            m.sender_id === S.me.id
-              ? 'margin-left:12%;'
-              : 'margin-right:12%;'
-          }">
-          <strong>${
-            m.sender_id === S.me.id
-              ? 'You'
-              : esc(profileName(S.partner))
-          }</strong>
+        <div class="sub-card" style="margin:8px 0">
+          <strong>${m.sender_id === S.me.id ? 'You' : esc(profileName(S.partner))}</strong>
           <p>${esc(m.content)}</p>
-          <p class="muted-text">
-            ${new Date(m.created_at).toLocaleString()}
-          </p>
+          <p class="muted-text">${new Date(m.created_at).toLocaleString()}</p>
         </div>
       `).join('') : emptyState('Send your first message ♡')}
-
     </div>
 
     <form onsubmit="sendDashboardMessage(event)"
@@ -563,6 +562,13 @@ function renderDashboardChat() {
     </form>
   `);
 }
+
+window.hideDashboardChat = function () {
+  localStorage.setItem('dashboardChatHidden', 'true');
+  dashboardChatUnlocked = false;
+  renderCurrentRoute();
+};
+
 
 window.unlockDashboardChat = async function () {
   if (dashboardChatUnlocked) return;
@@ -1949,7 +1955,11 @@ window.unlockSecretChat = async function () {
     }
   }
 
-  secretChatUnlocked = true;
-  input.value = '';
-  await window.navigateTo('chat');
-};
+secretChatUnlocked = true;
+
+localStorage.removeItem('dashboardChatHidden');
+dashboardChatUnlocked = true;
+
+input.value = '';
+await window.navigateTo('chat');
+   };
