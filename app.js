@@ -1230,6 +1230,7 @@ function renderChat() {
           </div>
         `).join('') : emptyState('Send your first message ♡')}
       </div>
+           <p class="muted-text" data-partner-typing></p>
       <form onsubmit="sendMessage(event)" class="flex-row" style="margin-top:12px">
         <input id="chat-input"
          required
