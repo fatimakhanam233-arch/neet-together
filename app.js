@@ -1081,6 +1081,13 @@ function renderSettings() {
 }
 
 /* DATABASE ACTIONS */
+window.togglePartnerCard = function (storageKey) {
+  const isHidden = localStorage.getItem(storageKey) === 'true';
+
+  localStorage.setItem(storageKey, String(!isHidden));
+
+  renderCurrentRoute();
+};
 window.selectScheduleDay = day => {
   S.selectedDay = Number(day);
   renderCurrentRoute();
