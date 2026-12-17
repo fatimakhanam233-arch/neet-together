@@ -642,9 +642,11 @@ function renderDashboardChat() {
     <form onsubmit="sendDashboardMessage(event)"
       class="flex-row" style="margin-top:12px">
       <input id="dashboard-chat-input"
-        required maxlength="4000"
-        placeholder="Write a message..."
-        style="flex:1">
+       required maxlength="4000"
+       placeholder="Write a message..."
+       oninput="handleChatTyping(this)"
+       onblur="stopChatTyping()"
+       style="flex:1">
       <button class="btn-primary">Send</button>
     </form>
   `);
@@ -1229,7 +1231,12 @@ function renderChat() {
         `).join('') : emptyState('Send your first message ♡')}
       </div>
       <form onsubmit="sendMessage(event)" class="flex-row" style="margin-top:12px">
-        <input id="chat-input" required placeholder="Write a message..." style="flex:1">
+        <input id="chat-input"
+         required
+         placeholder="Write a message..."
+         oninput="handleChatTyping(this)"
+         onblur="stopChatTyping()"
+         style="flex:1">
         <button class="btn-primary">Send</button>
       </form>
     `)}
