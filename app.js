@@ -729,7 +729,7 @@ ${card('Quranic Verse of the Day 🌙', `
         <div><strong>${esc(profileName(S.partner))}</strong><p class="muted-text">${esc(S.partner?.study_status || 'Waiting for partner')}</p></div>
       </div>
     `)}
-
+    ${renderDashboardChat()}
     ${card('Upcoming Study Tasks', renderTaskList(S.tasks.filter(t => !t.is_completed).slice(0, 5)))}
     ${card('Quick Actions', `
       <div class="flex-row">
