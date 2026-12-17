@@ -61,6 +61,11 @@ window.STATE = {
   liveLocations: [],
   streakStats: null,
   partnerStreakStats: null,
+  mockExam: null,
+  mockExamQuestions: [],
+  mockExamAnswers: {},
+  mockExamTimer: null,
+  mockExamLoading: false,
   streakCalendarMonth: new Date().getMonth(),
   streakCalendarYear: new Date().getFullYear()
 
@@ -497,6 +502,9 @@ function renderCurrentRoute() {
   };
 
   main.innerHTML = (pages[S.route] || renderDashboard)();
+  if (S.route === 'tests' && S.room && !S.mockExam && !S.mockExamLoading) {
+    window.loadMockExamForRoom();
+  }
   window.applyPrivateChatVisibility();
    if (S.route === 'salah' && typeof window.startSalahCompanion === 'function') {
   window.startSalahCompanion();
@@ -940,6 +948,7 @@ function renderTests() {
       <div class="card"><p class="muted-text">Tests taken</p><h2 class="serif-title">${total}</h2></div>
       <div class="card"><p class="muted-text">Average score</p><h2 class="serif-title">${average}</h2></div>
     </div>
+    ${renderMockExamSetup()}
     ${card('Add Test Result', `
       <form onsubmit="addTestResult(event)">
         <label>Test name<input id="test-name" required></label>
@@ -969,6 +978,124 @@ function renderTests() {
     `).join('') : emptyState('Your test results will appear here.'))}
   `;
 }
+
+/* NEET TOGETHER MOCK EXAMS */
+function renderMockExamSetup() {
+  const chapters = Array.isArray(S.chapters) ? S.chapters : [];
+  const chapterOptions = chapters.map(ch => `
+    <option value="${esc(JSON.stringify({ subject: ch.subject, chapter: ch.chapter_name }))}">
+      ${esc(ch.subject)} — ${esc(ch.chapter_name)}
+    </option>
+  `).join('');
+  const active = S.mockExam;
+  return card('Together Mock Exams ♡', `
+    <p class="muted-text">Create a shared NEET-style exam for your study room. Both partners must give consent and mark themselves ready before the host starts it.</p>
+    <form onsubmit="createTogetherMockExam(event)">
+      <label>Test type
+        <select id="mock-exam-type" required>
+          <option value="combined">Combined test (selected chapters)</option>
+          <option value="chapter">Chapter test</option>
+        </select>
+      </label>
+      <label>Select chapters (you can select more than one)
+        <select id="mock-exam-chapters" multiple required size="6">${chapterOptions}</select>
+      </label>
+      <label>Duration
+        <select id="mock-exam-duration">
+          <option value="30">30 minutes</option>
+          <option value="60" selected>1 hour</option>
+          <option value="90">1 hour 30 minutes</option>
+          <option value="180">3 hours</option>
+        </select>
+      </label>
+      <button class="btn-primary full-width" type="submit" ${chapters.length ? '' : 'disabled'}>Create Together Exam</button>
+      ${chapters.length ? '' : '<p class="muted-text">Add chapters in the Chapters page first; they will appear here.</p>'}
+    </form>
+    ${active ? `
+      <div class="sub-card" style="margin-top:12px">
+        <strong>Current exam: ${esc(active.room_code || 'Created')}</strong>
+        <p class="muted-text">Status: ${esc(active.status || 'waiting')} · ${esc(active.exam_type || '')}</p>
+        <p class="muted-text">Share the room code with your partner. Both partners must consent before becoming ready.</p>
+        <label><input id="mock-exam-consent" type="checkbox"> I understand this exam uses a shared timer and transparent focus/tab-switch event logging.</label>
+        <label><input id="mock-exam-ready" type="checkbox"> I am ready to take this exam.</label>
+        <button class="btn-secondary full-width" type="button" onclick="saveMockExamReadiness()">Save consent & readiness</button>
+        <button class="btn-secondary full-width" type="button" onclick="refreshMockExamStatus()">Refresh partner status</button>
+        <div id="mock-exam-status" class="muted-text" style="margin-top:8px"></div>
+      </div>
+    ` : ''}
+    <p class="muted-text" style="margin-top:10px">Question bank setup is the next step. The exam will not start until verified questions and answer keys have been loaded.</p>
+  `);
+}
+
+window.createTogetherMockExam = async function (event) {
+  event.preventDefault();
+  try {
+    if (!S.me || !S.room) throw new Error('Your study room is not ready yet.');
+    const selected = Array.from($('mock-exam-chapters')?.selectedOptions || []).map(option => JSON.parse(option.value));
+    if (!selected.length) throw new Error('Select at least one chapter.');
+    const duration = Number($('mock-exam-duration')?.value || 60) * 60;
+    const { data, error } = await db().rpc('create_mock_exam', {
+      p_exam_type: $('mock-exam-type').value,
+      p_selected_chapters: selected,
+      p_duration_seconds: duration
+    });
+    if (error) throw error;
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row?.new_exam_id) throw new Error('Exam was created but its ID was not returned.');
+    const { data: exam, error: examError } = await db().from('mock_exams')
+      .select('id,room_code,exam_type,status,duration_seconds,selected_chapters')
+      .eq('id', row.new_exam_id).single();
+    if (examError) throw examError;
+    S.mockExam = exam;
+    showToast(`Together exam created. Room code: ${exam.room_code}`);
+    renderCurrentRoute();
+  } catch (error) { errorMessage(error); }
+};
+
+window.saveMockExamReadiness = async function () {
+  try {
+    if (!S.mockExam?.id) throw new Error('Create or open a mock exam first.');
+    const consent = $('mock-exam-consent')?.checked === true;
+    const ready = $('mock-exam-ready')?.checked === true;
+    if (ready && !consent) throw new Error('Please give consent before marking yourself ready.');
+    const { error } = await db().rpc('set_mock_exam_readiness', {
+      p_exam_id: S.mockExam.id, p_consent: consent, p_ready: ready
+    });
+    if (error) throw error;
+    showToast('Your consent and readiness were saved.');
+    await window.refreshMockExamStatus();
+  } catch (error) { errorMessage(error); }
+};
+
+window.loadMockExamForRoom = async function () {
+  if (S.mockExamLoading || S.mockExam || !S.room) return;
+  S.mockExamLoading = true;
+  try {
+    const { data, error } = await db().from('mock_exams')
+      .select('id,room_code,exam_type,status,duration_seconds,selected_chapters,created_at')
+      .eq('room_id', S.room.id).order('created_at', { ascending: false }).limit(1);
+    if (error) throw error;
+    if (data?.length) { S.mockExam = data[0]; renderCurrentRoute(); }
+  } catch (error) { console.warn('Could not load current mock exam:', error); }
+  finally { S.mockExamLoading = false; }
+};
+
+window.refreshMockExamStatus = async function () {
+  try {
+    if (!S.mockExam?.id) throw new Error('No current exam selected.');
+    const { data, error } = await db().rpc('get_mock_exam_status', { p_exam_id: S.mockExam.id });
+    if (error) throw error;
+    const rows = Array.isArray(data) ? data : (data ? [data] : []);
+    const status = rows[0];
+    const target = $('mock-exam-status');
+    if (target) {
+      target.textContent = rows.length
+        ? rows.map(p => `${p.user_id === S.me.id ? 'You' : 'Partner'}: ${p.consent_given ? 'consented' : 'not consented'}, ${p.ready ? 'ready' : 'not ready'}, ${p.submitted_at ? 'submitted' : 'not submitted'}`).join(' · ')
+        : 'Status refreshed. Ask your partner to open Tests and consent to the exam.';
+    }
+    if (status?.status) S.mockExam.status = status.status;
+  } catch (error) { errorMessage(error); }
+};
 
 /* FOCUS ROOM */
 function renderFocus() {
