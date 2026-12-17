@@ -341,7 +341,7 @@ subscription = await registration.pushManager.subscribe({
   userVisibleOnly: true,
   applicationServerKey: decodeVapidKey(VAPID_PUBLIC_KEY)
 });
-    }
+    
 
     const details = subscription.toJSON();
 
