@@ -511,6 +511,108 @@ function renderCurrentRoute() {
   }
 }
 
+/* DASHBOARD PRIVATE CHAT */
+function renderDashboardChat() {
+  if (!dashboardChatUnlocked) {
+    return card('Our Private Chat 💌', `
+      <p class="muted-text">
+        Unlock your private messages with your PIN.
+      </p>
+      <button class="btn-primary"
+        onclick="unlockDashboardChat()">
+        🔒 Unlock Chat
+      </button>
+    `);
+  }
+
+  const recent = S.messages.slice(-30);
+
+  return card('Our Private Chat 💌', `
+    <div id="dashboard-chat-messages"
+      class="chat-box"
+      style="max-height:320px;overflow-y:auto">
+
+      ${recent.length ? recent.map(m => `
+        <div class="sub-card"
+          style="margin:8px 0;${
+            m.sender_id === S.me.id
+              ? 'margin-left:12%;'
+              : 'margin-right:12%;'
+          }">
+          <strong>${
+            m.sender_id === S.me.id
+              ? 'You'
+              : esc(profileName(S.partner))
+          }</strong>
+          <p>${esc(m.content)}</p>
+          <p class="muted-text">
+            ${new Date(m.created_at).toLocaleString()}
+          </p>
+        </div>
+      `).join('') : emptyState('Send your first message ♡')}
+
+    </div>
+
+    <form onsubmit="sendDashboardMessage(event)"
+      class="flex-row" style="margin-top:12px">
+      <input id="dashboard-chat-input"
+        required maxlength="4000"
+        placeholder="Write a message..."
+        style="flex:1">
+      <button class="btn-primary">Send</button>
+    </form>
+  `);
+}
+
+window.unlockDashboardChat = async function () {
+  if (dashboardChatUnlocked) return;
+
+  const allowed = await window.verifyPrivateChatPin();
+  if (!allowed) return;
+
+  dashboardChatUnlocked = true;
+
+  try {
+    const { error } = await db().from('messages')
+      .update({ is_read: true })
+      .eq('room_id', S.room.id)
+      .neq('sender_id', S.me.id)
+      .eq('is_read', false);
+
+    if (error) throw error;
+
+    await refreshAllData();
+  } catch (error) {
+    errorMessage(error);
+  }
+};
+
+window.sendDashboardMessage = async function (event) {
+  event.preventDefault();
+
+  try {
+    const input = $('dashboard-chat-input');
+    const content = input?.value.trim();
+
+    if (!content) return;
+
+    const { error } = await db().from('messages').insert({
+      room_id: S.room.id,
+      sender_id: S.me.id,
+      content,
+      msg_type: 'text',
+      is_read: false
+    });
+
+    if (error) throw error;
+
+    await refreshAllData();
+
+  } catch (error) {
+    errorMessage(error);
+  }
+};
+
 /* DASHBOARD */
 function renderDashboard() {
   const pending = S.tasks.filter(t => !t.is_completed).length;
