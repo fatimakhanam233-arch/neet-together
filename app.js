@@ -88,16 +88,19 @@ function getPresenceLabel(profile) {
   if (!Number.isFinite(timestamp)) return 'Offline · last seen unavailable';
   const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
   if (seconds <= 75) return '🟢 Online';
-  if (seconds < 60 * 60) {
-    const mins = Math.max(1, Math.floor(seconds / 60));
-    return `Last seen ${mins} min${mins === 1 ? '' : 's'} ago`;
+
+  const lastSeen = new Date(timestamp);
+  const now = new Date();
+  const sameDay = lastSeen.toDateString() === now.toDateString();
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const timeText = lastSeen.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  if (sameDay) return `⚪ Offline · last seen today at ${timeText}`;
+  if (lastSeen.toDateString() === yesterday.toDateString()) {
+    return `⚪ Offline · last seen yesterday at ${timeText}`;
   }
-  if (seconds < 24 * 60 * 60) {
-    const hours = Math.floor(seconds / 3600);
-    const mins = Math.floor((seconds % 3600) / 60);
-    return `Last seen ${hours}h ${mins}m ago`;
-  }
-  return `Last seen ${new Date(timestamp).toLocaleString([], {dateStyle:'medium', timeStyle:'short'})}`;
+  const dateText = lastSeen.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
+  return `⚪ Offline · last seen ${dateText} at ${timeText}`;
 }
 
 function presenceLine(profile, label = '') {
