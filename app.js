@@ -573,6 +573,9 @@ function renderCurrentRoute() {
     focus: renderFocus,
     chat: renderChat,
     wellness: renderWellness,
+    planner: renderPlanner,
+    partner: renderPartnerOverview,
+    chapters: renderChapters,
     settings: renderSettings,
     salah: () => window.renderSalahPage()
   };
@@ -2243,3 +2246,90 @@ dashboardChatUnlocked = true;
 input.value = '';
 await window.navigateTo('chat');
    };
+
+/* PARTNER OVERVIEW — READ-ONLY SHARED CHAT */
+let partnerOverviewChatUnlocked = false;
+
+function renderPartnerOverview() {
+  const partner = S.partner;
+  const messages = [...(S.messages || [])].sort(
+    (a, b) => new Date(a.created_at) - new Date(b.created_at)
+  );
+
+  const latest = messages[messages.length - 1];
+  const unread = messages.filter(
+    m => m.sender_id !== S.me.id && !m.is_read
+  ).length;
+
+  const chatContent = partnerOverviewChatUnlocked
+    ? `
+      <p class="muted-text">
+        Read-only shared chat. Viewing this page does not mark messages as read.
+      </p>
+      <div class="chat-box" style="max-height:420px;overflow-y:auto">
+        ${messages.length ? messages.slice(-100).map(m => `
+          <div class="sub-card" style="margin:8px 0">
+            <strong>${m.sender_id === S.me.id ? 'You' : esc(profileName(partner))}</strong>
+            <p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(m.content)}</p>
+            <p class="muted-text">
+              ${new Date(m.created_at).toLocaleString()}
+              ${m.sender_id === S.me.id
+                ? (m.is_read ? ' · ✓✓ Seen' : ' · ✓ Sent')
+                : ' · Received in shared chat'}
+            </p>
+          </div>
+        `).join('') : emptyState('No messages yet.')}
+      </div>
+      <button class="btn-secondary"
+        onclick="lockPartnerOverviewChat()">
+        Lock chat overview 🔒
+      </button>
+    `
+    : `
+      <p class="muted-text">
+        Your shared chat history is protected by your existing Private Chat PIN.
+      </p>
+      <button class="btn-primary"
+        onclick="unlockPartnerOverviewChat()">
+        Unlock shared chat overview 🔒
+      </button>
+    `;
+
+  return `
+    <h1 class="serif-title">Partner Overview ♡</h1>
+
+    ${card('Partner status',
+      presenceLine(partner, profileName(partner)))}
+
+    ${card('Shared chat activity', `
+      <div class="sub-card">
+        <p><strong>Last message:</strong>
+          ${latest ? new Date(latest.created_at).toLocaleString() : 'No messages yet'}
+        </p>
+        <p><strong>From:</strong>
+          ${latest ? (latest.sender_id === S.me.id ? 'You' : esc(profileName(partner))) : '—'}
+        </p>
+        <p><strong>Unread from partner:</strong> ${unread}</p>
+        <p class="muted-text">
+          ${partnerIsTyping
+            ? esc(profileName(partner)) + ' is typing…'
+            : 'No typing activity right now.'}
+        </p>
+      </div>
+      ${chatContent}
+    `)}
+  `;
+}
+
+window.unlockPartnerOverviewChat = async function () {
+  const allowed = await window.verifyPrivateChatPin();
+  if (!allowed) return;
+
+  partnerOverviewChatUnlocked = true;
+  renderCurrentRoute();
+};
+
+window.lockPartnerOverviewChat = function () {
+  partnerOverviewChatUnlocked = false;
+  renderCurrentRoute();
+};
