@@ -68,7 +68,7 @@ window.STATE = {
 
 const S = window.STATE;
 let realtimeChannel = null;
-
+let dashboardChatUnlocked = false;
 function esc(value = '') {
   return String(value).replace(/[&<>"']/g, c => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;',
