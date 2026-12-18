@@ -607,7 +607,8 @@ function renderCurrentRoute() {
     partner: renderPartnerOverview,
     chapters: renderChapters,
     settings: renderSettings,
-    salah: () => window.renderSalahPage()
+    salah: () => window.renderSalahPage(),
+    announcements: renderAnnouncements
   };
 
   main.innerHTML = (pages[S.route] || renderDashboard)();
