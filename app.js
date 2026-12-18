@@ -1070,10 +1070,9 @@ function renderPlanner() {
         <button class="btn-primary full-width">Add Task ✦</button>
       </form>
     `)}
-    ${card('Pending Tasks', renderTaskList(S.tasks.filter(t => !t.is_completed)))}
-    ${card('Completed Tasks', renderTaskList(S.tasks.filter(t => t.is_completed)))}
-  `;
-}
+    ${card('All Tasks', renderTaskList(S.tasks))}
+${card('Completed by me', renderTaskList(S.tasks.filter(t => (t.completed_by_users || (t.completed_by ? [t.completed_by] : [])).includes(S.me.id))))}
+${card('Completed by partner', renderTaskList(S.tasks.filter(t => S.partner && (t.completed_by_users || (t.completed_by ? [t.completed_by] : [])).includes(S.partner.id))))}
 
 /* SYLLABUS */
 function renderChapters() {
