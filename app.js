@@ -2048,8 +2048,9 @@ function buildStreakCalendar() {
   for (let day = 1; day <= daysInMonth; day++) {
     const key = studyDateKey(new Date(year, month, day));
     const done = completed.has(key);
-    html += `<div style="padding:8px 2px;border-radius:10px;text-align:center;background:${done ? '#16845b' : 'var(--surface-secondary, #eee)'};color:${done ? '#fff' : 'inherit'}">${done ? '✓' : day}</div>`;
-  }
+    html += `<div style="padding:8px 
+    2px;border-radius:10px;text-align:center;background:${done ? '#16845b' : 
+    '#e9e2ee'};color:${done ? '#fff' : '#342b3b'}">${done ? '✓' : day}</div>`;
 
   return html + '</div>';
 }
