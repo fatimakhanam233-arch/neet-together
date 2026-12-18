@@ -503,6 +503,7 @@ async function refreshAllData() {
   'focus_sessions',
   'messages',
   'daily_wellness'
+  'announcements'
 ];
 
 for (let i = 0; i < requests.length; i++) {
