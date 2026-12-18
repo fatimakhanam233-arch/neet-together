@@ -551,7 +551,10 @@ for (let i = 0; i < requests.length; i++) {
     badge.classList.toggle('hidden', unread === 0);
   }
 
-  renderCurrentRoute();
+    // Keep Salah mounted during background refreshes to prevent scroll jumping.
+  if (S.route !== 'salah') {
+    renderCurrentRoute();
+  }
 }
 
 /* NAVIGATION */
