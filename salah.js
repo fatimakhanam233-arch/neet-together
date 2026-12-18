@@ -327,13 +327,20 @@ navigator.serviceWorker.ready
 
   window.loadSalahPrayerTimes = loadPrayerTimes;
 
-  window.startSalahCompanion = function () {
-    if (timer) clearInterval(timer);
-    loadPrayerTimes();
-    timer = setInterval(() => {
+    window.startSalahCompanion = function () {
+    if (!timings) {
+      loadPrayerTimes();
+    } else {
+      renderPrayerTimes();
       updateCountdown();
-      checkReminders();
-    }, 15000);
+    }
+
+    if (!timer) {
+      timer = setInterval(() => {
+        updateCountdown();
+        checkReminders();
+      }, 15000);
+    }
   };
 })();
 
