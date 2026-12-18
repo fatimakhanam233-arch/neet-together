@@ -31,8 +31,34 @@ window.testSalahPush = async function () {
     if (error) throw error;
 
     alert(JSON.stringify(data));
-  } catch (error) {
-    alert("Push test failed: " + error.message);
+    } catch (error) {
+    let detail = error?.message || String(error);
+
+    try {
+      const response = error?.context;
+
+      if (response && typeof response.clone === "function") {
+        const responseText = await response.clone().text();
+
+        if (responseText) {
+          let responseDetail = responseText;
+
+          try {
+            const parsed = JSON.parse(responseText);
+            responseDetail =
+              parsed.error ||
+              parsed.message ||
+              parsed.details ||
+              JSON.stringify(parsed);
+          } catch (_) {}
+
+          detail += " (server: " + response.status + " " +
+            responseDetail.slice(0, 600) + ")";
+        }
+      }
+    } catch (_) {}
+
+    alert("Push test failed: " + detail);
   }
 };
 window.STATE = {
