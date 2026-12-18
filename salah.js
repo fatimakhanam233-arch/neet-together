@@ -40,8 +40,32 @@
   }
 
   function saveSettings(settings) {
-    localStorage.setItem("neetSalahSettings", JSON.stringify(settings));
-  }
+  localStorage.setItem("neetSalahSettings", JSON.stringify(settings));
+
+  (async () => {
+    try {
+      const sb = await window.ensureSupabase();
+      const { data: sessionData } = await sb.auth.getSession();
+      const user = sessionData.session?.user;
+      if (!user) return;
+
+      const { error } = await sb.from("profiles").update({
+        prayer_reminders_enabled: !!settings.enabled,
+        prayer_preferences: {
+          Fajr: !!settings.Fajr,
+          Dhuhr: !!settings.Dhuhr,
+          Asr: !!settings.Asr,
+          Maghrib: !!settings.Maghrib,
+          Isha: !!settings.Isha
+        }
+      }).eq("id", user.id);
+
+      if (error) console.error("Could not sync Salah preferences:", error);
+    } catch (error) {
+      console.error("Could not sync Salah preferences:", error);
+    }
+  })();
+}
 
   function getTime(name) {
     return timings?.[name]?.slice(0, 5) || "--:--";
@@ -107,8 +131,31 @@
         if (result.code !== 200) throw new Error("Could not calculate prayer times.");
 
         timings = result.data.timings;
-        const city = result.data.meta?.timezone || "Your local timezone";
-        locationName = city;
+const city = result.data.meta?.timezone || "Asia/Riyadh";
+locationName = city;
+
+// Save location only to the signed-in user's profile.
+try {
+  const sb = await window.ensureSupabase();
+  const { data: sessionData } = await sb.auth.getSession();
+  const user = sessionData.session?.user;
+
+  if (user) {
+    const { error: locationError } = await sb.from("profiles").update({
+      location_consent: true,
+      last_lat: latitude,
+      last_lng: longitude,
+      last_location_label: city,
+      timezone: city
+    }).eq("id", user.id);
+
+    if (locationError) {
+      console.error("Could not save Salah location:", locationError);
+    }
+  }
+} catch (locationError) {
+  console.error("Could not save Salah location:", locationError);
+}
 
         const statusEl = document.getElementById("salah-status");
         if (statusEl) statusEl.textContent = `Prayer times detected automatically • ${city}`;
