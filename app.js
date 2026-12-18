@@ -1071,8 +1071,8 @@ function renderPlanner() {
       </form>
     `)}
     ${card('All Tasks', renderTaskList(S.tasks))}
-${card('Completed by me', renderTaskList(S.tasks.filter(t => (t.completed_by_users || (t.completed_by ? [t.completed_by] : [])).includes(S.me.id))))}
-${card('Completed by partner', renderTaskList(S.tasks.filter(t => S.partner && (t.completed_by_users || (t.completed_by ? [t.completed_by] : [])).includes(S.partner.id))))}
+    ${card('Completed by me', renderTaskList(S.tasks.filter(t => (t.completed_by_users || (t.completed_by ? [t.completed_by] : [])).includes(S.me.id))))}
+    ${card('Completed by partner', renderTaskList(S.tasks.filter(t => S.partner && (t.completed_by_users || (t.completed_by ? [t.completed_by] : [])).includes(S.partner.id))))}
   `;
 }
 /* SYLLABUS */
