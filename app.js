@@ -2027,12 +2027,14 @@ window.changeStreakMonth = function (amount) {
   window.renderStreakWidget();
 };
 
+
 function buildStreakCalendar() {
   const year = S.streakCalendarYear;
   const month = S.streakCalendarMonth;
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const completed = new Set(S.streakStats?.completed || []);
+
   let html = `
     <div class="flex-between" style="margin-bottom:12px">
       <button class="btn-secondary" onclick="changeStreakMonth(-1)">‹</button>
@@ -2043,17 +2045,20 @@ function buildStreakCalendar() {
       ${['S','M','T','W','T','F','S'].map(day => `<strong class="muted-text">${day}</strong>`).join('')}
   `;
 
-  for (let i = 0; i < firstDay; i++) html += '<span></span>';
+  for (let i = 0; i < firstDay; i++) {
+    html += '<span></span>';
+  }
 
   for (let day = 1; day <= daysInMonth; day++) {
     const key = studyDateKey(new Date(year, month, day));
     const done = completed.has(key);
-    html += `<div style="padding:8px 
-    2px;border-radius:10px;text-align:center;background:${done ? '#16845b' : 
-    '#e9e2ee'};color:${done ? '#fff' : '#342b3b'}">${done ? '✓' : day}</div>`;
+
+    html += `<div style="padding:8px 2px;border-radius:10px;text-align:center;background:${done ? '#16845b' : '#e9e2ee'};color:${done ? '#fff' : '#342b3b'}">${done ? '✓' : day}</div>`;
+  }
 
   return html + '</div>';
 }
+
 
 window.renderStreakWidget = function () {
   const el = $('streak-widget');
