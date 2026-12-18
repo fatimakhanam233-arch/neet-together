@@ -294,7 +294,7 @@ navigator.serviceWorker.ready
 
 (function () {
   const VAPID_PUBLIC_KEY =
-    "BOYMQ-agL7KSNJAuByT1HdXjm46BI1nNelbQDheHYIupo0DG7yIjQKq1bfK37c8rwOtc_A94DwKihNcgI0ksKew";
+    BFbqtEcQ84Mq68R8SxEyqAZ04jqWO04KbrwXkmIbFWROO048j_jkdXECJJ83ubAjxzAKcztdqRLyopOtizzAphI
 
   function decodeVapidKey(key) {
     const padding = "=".repeat((4 - key.length % 4) % 4);
