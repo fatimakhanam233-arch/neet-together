@@ -1116,6 +1116,30 @@ function renderAnnouncements() {
       : emptyState('No announcements yet. Be the first to post!'))}
   `;
 }
+window.addAnnouncement = async function(event) {
+  event.preventDefault();
+
+  const title = $('announcement-title').value.trim();
+  const content = $('announcement-content').value.trim();
+
+  if (!title || !content) return;
+
+  try {
+    const { error } = await db().from('announcements').insert({
+      room_id: S.room.id,
+      author_id: S.me.id,
+      title,
+      content
+    });
+
+    if (error) throw error;
+
+    showToast('Announcement posted!');
+    await refreshAllData();
+  } catch (error) {
+    errorMessage(error);
+  }
+};
 /* SYLLABUS */
 function renderChapters() {
   const subjects = ['Biology', 'Physics', 'Chemistry'];
