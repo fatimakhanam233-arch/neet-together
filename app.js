@@ -1140,6 +1140,23 @@ window.addAnnouncement = async function(event) {
     errorMessage(error);
   }
 };
+window.deleteAnnouncement = async function(id) {
+  if (!confirm('Delete this announcement?')) return;
+
+  try {
+    const { error } = await db().from('announcements')
+      .delete()
+      .eq('id', id)
+      .eq('author_id', S.me.id);
+
+    if (error) throw error;
+
+    showToast('Announcement deleted');
+    await refreshAllData();
+  } catch (error) {
+    errorMessage(error);
+  }
+};
 /* SYLLABUS */
 function renderChapters() {
   const subjects = ['Biology', 'Physics', 'Chemistry'];
