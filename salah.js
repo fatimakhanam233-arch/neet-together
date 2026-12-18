@@ -333,12 +333,14 @@ navigator.serviceWorker.ready
     let subscription =
   await registration.pushManager.getSubscription();
 
-if (!subscription) {
-  subscription = await registration.pushManager.subscribe({
-    userVisibleOnly: true,
-    applicationServerKey: decodeVapidKey(VAPID_PUBLIC_KEY)
-  });
+if (subscription) {
+  await subscription.unsubscribe();
 }
+
+subscription = await registration.pushManager.subscribe({
+  userVisibleOnly: true,
+  applicationServerKey: decodeVapidKey(VAPID_PUBLIC_KEY)
+});
 
 const details = subscription.toJSON();
 
