@@ -76,6 +76,7 @@ window.STATE = {
   focus: [],
   messages: [],
   wellness: [],
+  announcements: [],
   viewTz: null,
   selectedDay: new Date().getDay(),
   activeSubject: 'Biology',
@@ -481,7 +482,9 @@ async function refreshAllData() {
     db().from('messages').select('*')
       .eq('room_id', roomId).order('created_at', { ascending: true }).limit(100),
     db().from('daily_wellness').select('*')
-      .eq('room_id', roomId).eq('log_date', todayISO())
+      .eq('room_id', roomId).eq('log_date', todayISO()),
+    db().from('announcements').select('*')
+      .eq('room_id', roomId).order('created_at', { ascending: false })
   ]);
 
   const [
