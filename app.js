@@ -502,7 +502,7 @@ async function refreshAllData() {
   'test_results',
   'focus_sessions',
   'messages',
-  'daily_wellness'
+  'daily_wellness',
   'announcements'
 ];
 
