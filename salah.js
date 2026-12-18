@@ -227,7 +227,11 @@ try {
 
       const key = `neetSalahSent_${today}_${name}`;
       if (localStorage.getItem(key)) return;
-
+      const audioKey = `neetSalahAdhanPlayed_${today}_${name}`;
+      if (!localStorage.getItem(audioKey)) {
+        playAdhan();
+        localStorage.setItem(audioKey, "yes");
+      }
       if (!("serviceWorker" in navigator)) return;
 
 navigator.serviceWorker.ready
