@@ -489,7 +489,7 @@ async function refreshAllData() {
 
   const [
     profiles, schedules, attendance, tasks, chapters,
-    progress, tests, focus, messages, wellness
+    progress, tests, focus, messages, wellness, announcements
   ] = requests;
 
   const tableNames = [
