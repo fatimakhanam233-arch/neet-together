@@ -258,6 +258,7 @@ navigator.serviceWorker.ready
   };
 
   window.enableSalahNotifications = async function () {
+    prepareAdhanAudio();
     if (!("Notification" in window)) {
       alert("Notifications are not supported in this browser.");
       return;
