@@ -1014,22 +1014,37 @@ function renderTimetable() {
 function renderTaskList(tasks) {
   if (!tasks.length) return emptyState('No tasks here yet. Add your first task ✨');
 
-  return tasks.map(task => `
-    <div class="sub-card" style="margin:8px 0">
-      <div class="flex-between">
-        <strong>${esc(task.title)}</strong>
-        <span class="pill ${task.priority === 'High' ? 'pink' : ''}">${esc(task.priority || 'Normal')}</span>
-      </div>
-      <p class="muted-text">${esc(task.subject || 'General')} · Due: ${formatDate(task.due_date)}</p>
-      <p class="muted-text">Assigned to: ${esc(task.assigned_to || 'Both')}</p>
-      <div class="flex-row" style="margin-top:8px">
-        <button class="btn-success" onclick="toggleTask('${task.id}',${!task.is_completed})">${task.is_completed ? 'Undo' : 'Complete'}</button>
-        <button class="btn-danger-ghost" onclick="deleteTask('${task.id}')">Delete</button>
-      </div>
-    </div>
-  `).join('');
-}
+  return tasks.map(task => {
+    const completed = Array.isArray(task.completed_by_users)
+      ? task.completed_by_users
+      : (task.completed_by ? [task.completed_by] : []);
 
+    const meDone = completed.includes(S.me.id);
+    const partnerDone = !!S.partner && completed.includes(S.partner.id);
+
+    const meName = S.me.display_name || 'Partner 1';
+    const partnerName = S.partner?.display_name || 'Partner 2';
+
+    return `
+      <div class="sub-card" style="margin:8px 0">
+        <div class="flex-between">
+          <strong>${esc(task.title)}</strong>
+          <span class="pill">${esc(task.priority || 'Normal')}</span>
+        </div>
+        <p class="muted-text">${esc(task.subject || 'General')} · Due: ${formatDate(task.due_date)}</p>
+        <p class="muted-text">Assigned to: ${esc(task.assigned_to || 'Both')}</p>
+        <p class="muted-text">✓ ${esc(meName)}: ${meDone ? 'Completed' : 'Not completed'}</p>
+        <p class="muted-text">✓ ${esc(partnerName)}: ${partnerDone ? 'Completed' : 'Not completed'}</p>
+        <div class="flex-row" style="margin-top:8px">
+          <button class="btn-success" onclick="toggleTask('${task.id}')">
+            ${meDone ? 'Undo my completion' : 'I completed this'}
+          </button>
+          <button class="btn-danger-ghost" onclick="deleteTask('${task.id}')">Delete</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
 function renderPlanner() {
   return `
     <h1 class="serif-title">Study Planner ✨</h1>
