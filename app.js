@@ -1523,18 +1523,37 @@ window.addTask = async event => {
   } catch (error) { errorMessage(error); }
 };
 
-window.toggleTask = async (id, done) => {
+window.toggleTask = async id => {
   try {
-    const { error } = await db().from('tasks').update({
-      is_completed: done,
-      completed_by: done ? S.me.id : null,
-      completed_at: done ? new Date().toISOString() : null
-    }).eq('id', id);
-    if (error) throw error;
-    await refreshAllData();
-  } catch (error) { errorMessage(error); }
-};
+    const task = S.tasks.find(item => item.id === id);
+    if (!task) throw new Error('Task not found.');
 
+    const completed = Array.isArray(task.completed_by_users)
+      ? [...task.completed_by_users]
+      : (task.completed_by ? [task.completed_by] : []);
+
+    const index = completed.indexOf(S.me.id);
+
+    if (index >= 0) {
+      completed.splice(index, 1);
+    } else {
+      completed.push(S.me.id);
+    }
+
+    const { error } = await db().from('tasks').update({
+      completed_by_users: completed,
+      is_completed: completed.length > 0,
+      completed_by: completed.length ? completed[completed.length - 1] : null,
+      completed_at: completed.length ? new Date().toISOString() : null
+    }).eq('id', id);
+
+    if (error) throw error;
+
+    await refreshAllData();
+  } catch (error) {
+    errorMessage(error);
+  }
+};
 window.deleteTask = async id => {
   try {
     const { error } = await db().from('tasks').delete().eq('id', id);
