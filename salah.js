@@ -27,7 +27,32 @@
   let locationName = "Location not detected";
   let timer = null;
   let nextVerseVisible = false;
+  const adhanAudio = new Audio("https://raw.githubusercontent.com/fatimakhanam233-arch/neet-together/main/azan_short.mp3");
+  adhanAudio.preload = "auto";
+  adhanAudio.volume = 1;
 
+  function prepareAdhanAudio() {
+    adhanAudio.muted = true;
+    const attempt = adhanAudio.play();
+    if (attempt && typeof attempt.then === "function") {
+      attempt.then(() => {
+        adhanAudio.pause();
+        adhanAudio.currentTime = 0;
+        adhanAudio.muted = false;
+      }).catch(() => {
+        adhanAudio.muted = false;
+      });
+    }
+  }
+
+  function playAdhan() {
+    adhanAudio.pause();
+    adhanAudio.currentTime = 0;
+    adhanAudio.muted = false;
+    adhanAudio.play().catch(error => {
+      console.warn("Adhan audio could not autoplay:", error);
+    });
+  }
   function getSettings() {
     try {
       return {
