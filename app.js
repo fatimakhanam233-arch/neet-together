@@ -1080,6 +1080,42 @@ function renderPlanner() {
     ${card('Completed by partner', renderTaskList(S.tasks.filter(t => S.partner && (t.completed_by_users || (t.completed_by ? [t.completed_by] : [])).includes(S.partner.id))))}
   `;
 }
+function renderAnnouncements() {
+  return `
+    <h1 class="serif-title">Announcements 📢</h1>
+
+    ${card('Post an Announcement', `
+      <form onsubmit="addAnnouncement(event)">
+        <label>Title
+          <input id="announcement-title" required maxlength="160"
+            placeholder="Announcement title">
+        </label>
+        <label>Message
+          <textarea id="announcement-content" required maxlength="5000"
+            placeholder="Write your announcement..."></textarea>
+        </label>
+        <button class="btn-primary full-width">Post Announcement</button>
+      </form>
+    `)}
+
+    ${card('Room Announcements', S.announcements.length
+      ? S.announcements.map(a => `
+        <div class="sub-card" style="margin:10px 0">
+          <h3>${esc(a.title)}</h3>
+          <p>${esc(a.content)}</p>
+          <p class="muted-text">
+            By ${a.author_id === S.me.id ? 'You' : esc(profileName(S.partner))}
+            · ${new Date(a.created_at).toLocaleString()}
+          </p>
+          ${a.author_id === S.me.id
+            ? `<button class="btn-danger-ghost"
+                onclick="deleteAnnouncement('${a.id}')">Delete</button>`
+            : ''}
+        </div>
+      `).join('')
+      : emptyState('No announcements yet. Be the first to post!'))}
+  `;
+}
 /* SYLLABUS */
 function renderChapters() {
   const subjects = ['Biology', 'Physics', 'Chemistry'];
