@@ -333,17 +333,22 @@ navigator.serviceWorker.ready
     let subscription =
   await registration.pushManager.getSubscription();
 
-if (subscription) {
-  await subscription.unsubscribe();
+if (!subscription) {
+  subscription = await registration.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: decodeVapidKey(VAPID_PUBLIC_KEY)
+  });
 }
 
-subscription = await registration.pushManager.subscribe({
-  userVisibleOnly: true,
-  applicationServerKey: decodeVapidKey(VAPID_PUBLIC_KEY)
-});
-    
+const details = subscription.toJSON();
 
-    const details = subscription.toJSON();
+if (
+  !details.endpoint ||
+  !details.keys?.p256dh ||
+  !details.keys?.auth
+) {
+  throw new Error("Push subscription is incomplete.");
+}
 
     const { error } = await sb
       .from("push_subscriptions")
