@@ -942,7 +942,7 @@ quranVerses[((utcDay % quranVerses.length) + quranVerses.length) % quranVerses.l
      <p>Saturday, 8:00 PM — Revise the test syllabus.</p>
      <p>Sunday, 8:00 AM — Wake up and prepare.</p>
      <p>Sunday, 9:00 AM — Check PW test timing.</p>
-     <p>class="muted-text">These are dashboard reminders, not timed phone notifications.</p>
+     <p class="muted-text">These are dashboard reminders, not timed phone notifications.</p>
 `)}
     ${newAnnouncements.length ? `
   <div class="card" style="border:2px solid #b58abf;margin:16px 0;padding:18px">
