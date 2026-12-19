@@ -77,6 +77,7 @@ window.STATE = {
   messages: [],
   wellness: [],
   announcements: [],
+  announcementReads: [],
   viewTz: null,
   selectedDay: new Date().getDay(),
   activeSubject: 'Biology',
