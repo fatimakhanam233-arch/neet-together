@@ -1210,6 +1210,46 @@ function renderAnnouncements() {
       : emptyState('No announcements yet. Be the first to post!'))}
   `;
 }
+window.addAnnouncement = async function(event) {
+  event.preventDefault();
+
+  try {
+    const title = $('announcement-title').value.trim();
+    const content = $('announcement-content').value.trim();
+
+    const { data, error } = await db()
+      .from('announcements')
+      .insert({
+        room_id: S.room.id,
+        author_id: S.me.id,
+        title,
+        content
+      })
+      .select('id')
+      .single();
+
+    if (error) throw error;
+
+    const { data: pushResult, error: pushError } =
+      await db().functions.invoke('send-announcement-push', {
+        body: { announcement_id: data.id }
+      });
+
+    if (pushError) {
+      console.error('Announcement push error:', pushError);
+      showToast('Announcement posted, but notification failed.');
+    } else if (pushResult?.success) {
+      showToast('Announcement posted and partner notified! 📢');
+    } else {
+      showToast('Announcement posted. Notification not delivered.');
+    }
+
+    await refreshAllData();
+
+  } catch (error) {
+    errorMessage(error);
+  }
+};
 window.deleteAnnouncement = async function(id) {
   if (!confirm('Delete this announcement?')) return;
 
