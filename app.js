@@ -733,8 +733,38 @@ window.hideDashboardChat = function () {
 window.unlockDashboardChat = async function () {
   if (dashboardChatUnlocked) return;
 
-  const allowed = await window.verifyPrivateChatPin();
-  if (!allowed) return;
+  const isAatif = S.me?.id === '1ce36cc7-f544-4792-86ad-98a450215d37';
+
+  if (isAatif &&
+      (!localStorage.getItem('neetChatPinSalt') ||
+       !localStorage.getItem('neetChatPinHash'))) {
+
+    const pin = window.prompt('Create your Private Chat PIN (4–8 digits):');
+    if (!pin) return;
+
+    if (!/^\d{4,8}$/.test(pin)) {
+      showToast('PIN must be 4–8 digits.');
+      return;
+    }
+
+    const confirmPin = window.prompt('Confirm your new PIN:');
+    if (pin !== confirmPin) {
+      showToast('PINs do not match.');
+      return;
+    }
+
+    const salt = Array.from(crypto.getRandomValues(new Uint8Array(16)))
+      .map(b => b.toString(16).padStart(2, '0')).join('');
+
+    const hash = await hashChatPin(pin, salt);
+    localStorage.setItem('neetChatPinSalt', salt);
+    localStorage.setItem('neetChatPinHash', hash);
+
+    showToast('Your Private Chat PIN is saved 🔒');
+  } else {
+    const allowed = await window.verifyPrivateChatPin();
+    if (!allowed) return;
+  }
 
   dashboardChatUnlocked = true;
 
@@ -746,7 +776,6 @@ window.unlockDashboardChat = async function () {
       .eq('is_read', false);
 
     if (error) throw error;
-
     await refreshAllData();
   } catch (error) {
     errorMessage(error);
