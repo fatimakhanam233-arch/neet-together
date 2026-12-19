@@ -563,7 +563,37 @@ for (let i = 0; i < requests.length; i++) {
     renderCurrentRoute();
   }
 }
+window.markAnnouncementsAsRead = async function () {
+  if (!S.user || !S.announcements.length) return;
 
+  const unread = S.announcements.filter(a =>
+    !S.announcementReads.some(r =>
+      r.announcement_id === a.id &&
+      r.user_id === S.user.id
+    )
+  );
+
+  if (!unread.length) return;
+
+  const rows = unread.map(a => ({
+    announcement_id: a.id,
+    user_id: S.user.id
+  }));
+
+  const { error } = await db()
+    .from('announcement_reads')
+    .upsert(rows, {
+      onConflict: 'announcement_id,user_id',
+      ignoreDuplicates: true
+    });
+
+  if (error) {
+    console.error('Could not mark announcements as read:', error);
+    return;
+  }
+
+  await refreshAllData();
+};
 /* NAVIGATION */
 /* NAVIGATION */
 window.navigateTo = async function (route) {
@@ -572,7 +602,9 @@ window.navigateTo = async function (route) {
   document.querySelectorAll('.nav-item, .bnav-item').forEach(el => {
     el.classList.toggle('active', el.dataset.route === route);
   });
-
+  if (route === 'announcements' && S.me && S.room) {
+  await window.markAnnouncementsAsRead();
+}
   if (route === 'chat' && S.me && S.room) {
     const { error } = await db().from('messages')
       .update({ is_read: true })
