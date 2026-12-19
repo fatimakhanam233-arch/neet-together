@@ -1072,12 +1072,10 @@ function renderTimetable() {
       </div>
     `).join('') : emptyState('No classes added for this day.'))}
     ${card('⏰ Study Reminder Schedule', `
-    
-${card('⏰ Study Reminder Schedule', `
-  <h3>⚙️ Reminder Controls</h3>
-  <p class="muted-text">Turn individual reminders on or off.</p>
+     <h3>⚙️ Reminder Controls</h3>
+    <p class="muted-text">Turn individual reminders on or off.</p>
 
-  <h3>🌅 Monday–Saturday</h3>
+    <h3>🌅 Monday–Saturday</h3>
   ${[
     ['08:15', 'Get ready for class'],
     ['08:35', 'Join NEET class'],
