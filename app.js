@@ -1633,6 +1633,7 @@ function renderChat() {
           <div class="sub-card" style="margin:8px 0;${m.sender_id === S.me.id ? 'margin-left:12%;' : 'margin-right:12%;'}">
             <strong>${m.sender_id === S.me.id ? 'You' : esc(profileName(S.partner))}</strong>
             <p>${esc(m.content)}</p>
+${m.edited_at ? '<span class="muted-text">Edited</span>' : ''}
 ${m.sender_id === S.me.id ? `
   <div class="flex-row" style="gap:8px">
     <button class="btn-secondary" type="button"
