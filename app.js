@@ -1116,6 +1116,8 @@ function renderPlanner() {
   `;
 }
 function renderAnnouncements() {
+  const members = [S.me, S.partner].filter(Boolean);
+
   return `
     <h1 class="serif-title">Announcements 📢</h1>
 
@@ -1134,47 +1136,53 @@ function renderAnnouncements() {
     `)}
 
     ${card('Room Announcements', S.announcements.length
-      ? S.announcements.map(a => `
-        <div class="sub-card" style="margin:10px 0">
-          <h3>${esc(a.title)}</h3>
-          <p>${esc(a.content)}</p>
-          <p class="muted-text">
-            By ${a.author_id === S.me.id ? 'You' : esc(profileName(S.partner))}
-            · ${new Date(a.created_at).toLocaleString()}
-          </p>
-          ${a.author_id === S.me.id
-            ? `<button class="btn-danger-ghost"
-                onclick="deleteAnnouncement('${a.id}')">Delete</button>`
-            : ''}
-        </div>
-      `).join('')
+      ? S.announcements.map(a => {
+        const reads = S.announcementReads.filter(
+          r => r.announcement_id === a.id
+        );
+
+        const readIds = new Set(reads.map(r => r.user_id));
+        const readMembers = members.filter(m => readIds.has(m.id));
+        const unreadMembers = members.filter(m => !readIds.has(m.id));
+
+        return `
+          <div class="sub-card" style="margin:10px 0">
+            <h3>${esc(a.title)}</h3>
+            <p>${esc(a.content)}</p>
+
+            <p class="muted-text">
+              By ${a.author_id === S.me.id
+                ? 'You'
+                : esc(profileName(S.partner))}
+              · ${new Date(a.created_at).toLocaleString()}
+            </p>
+
+            <div style="margin-top:12px">
+              <strong>👀 Read by ${readMembers.length}/${members.length}</strong>
+
+              ${readMembers.length
+                ? `<p class="muted-text">✓ ${readMembers.map(m =>
+                    esc(profileName(m))
+                  ).join(', ')}</p>`
+                : '<p class="muted-text">Not read yet.</p>'}
+
+              ${unreadMembers.length
+                ? `<p class="muted-text">⏳ Not read: ${unreadMembers.map(m =>
+                    esc(profileName(m))
+                  ).join(', ')}</p>`
+                : ''}
+            </div>
+
+            ${a.author_id === S.me.id
+              ? `<button class="btn-danger-ghost"
+                  onclick="deleteAnnouncement('${a.id}')">Delete</button>`
+              : ''}
+          </div>
+        `;
+      }).join('')
       : emptyState('No announcements yet. Be the first to post!'))}
   `;
 }
-window.addAnnouncement = async function(event) {
-  event.preventDefault();
-
-  const title = $('announcement-title').value.trim();
-  const content = $('announcement-content').value.trim();
-
-  if (!title || !content) return;
-
-  try {
-    const { error } = await db().from('announcements').insert({
-      room_id: S.room.id,
-      author_id: S.me.id,
-      title,
-      content
-    });
-
-    if (error) throw error;
-
-    showToast('Announcement posted!');
-    await refreshAllData();
-  } catch (error) {
-    errorMessage(error);
-  }
-};
 window.deleteAnnouncement = async function(id) {
   if (!confirm('Delete this announcement?')) return;
 
