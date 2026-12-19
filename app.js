@@ -1071,7 +1071,7 @@ function renderTimetable() {
         </div>
       </div>
     `).join('') : emptyState('No classes added for this day.'))}
-    ${card('📚 Daily Study Reminders', `
+    ${card('⏰ Study Reminder Schedule', `
     <h3>🌅 Morning</h3>
     <p>8:15 AM — Get ready for class</p>
     <p>8:35 AM — Join NEET class on time</p>
@@ -1088,7 +1088,16 @@ function renderTimetable() {
     <p>Saturday, 8:00 PM — Revise the test syllabus.</p>
     <p>Sunday, 8:00 AM — Wake up and prepare.</p>
     <p>Sunday, 9:00 AM — Check PW test timing.</p>
-    <p>class="muted-text">These are dashboard reminders, not timed phone notifications.</p>
+    <p class="muted-text">These are dashboard reminders, not timed phone notifications.</p>
+    <h3>📚 NEET-7 Test Syllabus — 27 December</h3>
+
+    <p><b>Physics:</b> Thermal Properties of Matter, Kinetic Theory, Thermodynamics, Oscillations, Waves, Electric Charges and Fields.</p>
+
+    <p><b>Chemistry:</b> IUPAC Naming and Isomerism.</p>
+
+    <p><b>Botany:</b> Photosynthesis in Higher Plants, Plant Growth and Development, Sexual Reproduction in Flowering Plants.</p>
+
+    <p><b>Zoology:</b> Animal Kingdom and Biomolecules.</p>
 `)}
     ${card('Add Class', `
       <form onsubmit="addScheduleSlot(event)">
