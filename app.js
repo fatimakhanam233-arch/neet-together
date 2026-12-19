@@ -541,6 +541,7 @@ for (let i = 0; i < requests.length; i++) {
   S.messages = messages.data || [];
   S.wellness = wellness.data || [];
   S.announcements = announcements.data || [];
+  S.announcementReads = announcementReads.data || [];
   if (!S.me) {
     throw new Error('Your profile was not found. Check the profiles table and access policies.');
   }
