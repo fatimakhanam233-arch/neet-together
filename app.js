@@ -485,7 +485,8 @@ async function refreshAllData() {
     db().from('daily_wellness').select('*')
       .eq('room_id', roomId).eq('log_date', todayISO()),
     db().from('announcements').select('*')
-      .eq('room_id', roomId).order('created_at', { ascending: false })
+      .eq('room_id', roomId).order('created_at', { ascending: false }),
+    db().from('announcement_reads').select('*')
   ]);
 
   const [
