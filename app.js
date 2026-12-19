@@ -1072,33 +1072,57 @@ function renderTimetable() {
       </div>
     `).join('') : emptyState('No classes added for this day.'))}
     ${card('⏰ Study Reminder Schedule', `
-    <h3>🌅 Morning</h3>
-    <p>8:15 AM — Get ready for class</p>
-    <p>8:35 AM — Join NEET class on time</p>
-    <p>8:45 AM – 2:45 PM — NEET classes</p>
+    
+${card('⏰ Study Reminder Schedule', `
+  <h3>⚙️ Reminder Controls</h3>
+  <p class="muted-text">Turn individual reminders on or off.</p>
 
-    <h3>🏋️ Evening</h3>
-    <p>4:00 PM – 5:00 PM — Gym</p>
-    <p>5:15 PM — Self-study</p>
-    <p>7:30 PM — Revision</p>
-    <p>9:00 PM — Check daily study progress</p>
+  <h3>🌅 Monday–Saturday</h3>
+  ${[
+    ['08:15', 'Get ready for class'],
+    ['08:35', 'Join NEET class'],
+    ['08:45', 'Attend NEET classes'],
+    ['16:00', 'Gym'],
+    ['17:15', 'Self-study'],
+    ['19:30', 'Revision'],
+    ['21:00', 'Study progress check']
+  ].map((r, i) => `
+    <div class="flex-between sub-card" style="margin:8px 0">
+      <span><b>${r[0]}</b> — ${r[1]}</span>
+      <input type="checkbox"
+        checked="${localStorage.getItem('studyReminder' + i) !== 'false'}"
+        onchange="localStorage.setItem('studyReminder${i}', this.checked)">
+    </div>
+  `).join('')}
 
-    <hr>
-    <h3>📝 Sunday Test Preparation</h3>
-    <p>Saturday, 8:00 PM — Revise the test syllabus.</p>
-    <p>Sunday, 8:00 AM — Wake up and prepare.</p>
-    <p>Sunday, 9:00 AM — Check PW test timing.</p>
-    <p class="muted-text">These are dashboard reminders, not timed phone notifications.</p>
-    <h3>📚 NEET-7 Test Syllabus — 27 December</h3>
+  <hr>
+  <h3>📝 Sunday Test Schedule</h3>
+  <p>8:00 AM — Test preparation</p>
+  <p>9:00 AM — Check PW test timing</p>
+  <p>Saturday 8:00 PM — Revise test syllabus</p>
 
-    <p><b>Physics:</b> Thermal Properties of Matter, Kinetic Theory, Thermodynamics, Oscillations, Waves, Electric Charges and Fields.</p>
+  <hr>
+  <h3>📚 NEET-7 Syllabus Checklist</h3>
+  ${[
+    ['Physics', ['Thermal Properties of Matter', 'Kinetic Theory', 'Thermodynamics', 'Oscillations', 'Waves', 'Electric Charges and Fields']],
+    ['Chemistry', ['IUPAC Naming', 'Isomerism']],
+    ['Botany', ['Photosynthesis in Higher Plants', 'Plant Growth and Development', 'Sexual Reproduction in Flowering Plants']],
+    ['Zoology', ['Animal Kingdom', 'Biomolecules']]
+  ].map(([subject, topics]) => `
+    <h4>${subject}</h4>
+    ${topics.map(topic => `
+      <label style="display:block;margin:9px 0">
+        <input type="checkbox"
+          ${localStorage.getItem('neet7_' + topic) === 'true' ? 'checked' : ''}
+          onchange="localStorage.setItem('neet7_${topic}', this.checked)">
+        ${topic}
+      </label>
+    `).join('')}
+  `).join('')}
 
-    <p><b>Chemistry:</b> IUPAC Naming and Isomerism.</p>
-
-    <p><b>Botany:</b> Photosynthesis in Higher Plants, Plant Growth and Development, Sexual Reproduction in Flowering Plants.</p>
-
-    <p><b>Zoology:</b> Animal Kingdom and Biomolecules.</p>
+  <p class="muted-text">Progress is currently saved on this device only.</p>
 `)}
+
     ${card('Add Class', `
       <form onsubmit="addScheduleSlot(event)">
         <label>Class name<input id="sch-title" required></label>
