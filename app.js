@@ -1658,7 +1658,54 @@ ${m.sender_id === S.me.id ? `
     `)}
   `;
 }
+window.editChatMessage = async function (id) {
+  const message = S.messages.find(m => m.id === id);
+  if (!message || message.sender_id !== S.me.id) return;
 
+  const updated = prompt('Edit your message:', message.content);
+  if (updated === null) return;
+
+  const content = updated.trim();
+  if (!content) {
+    showToast('Message cannot be empty.');
+    return;
+  }
+
+  try {
+    const { error } = await db().from('messages')
+      .update({ content })
+      .eq('id', id)
+      .eq('sender_id', S.me.id)
+      .eq('room_id', S.room.id);
+
+    if (error) throw error;
+    showToast('Message updated ♡');
+    await refreshAllData();
+  } catch (error) {
+    errorMessage(error);
+  }
+};
+
+window.deleteChatMessage = async function (id) {
+  const message = S.messages.find(m => m.id === id);
+  if (!message || message.sender_id !== S.me.id) return;
+
+  if (!confirm('Delete this message for both of you?')) return;
+
+  try {
+    const { error } = await db().from('messages')
+      .delete()
+      .eq('id', id)
+      .eq('sender_id', S.me.id)
+      .eq('room_id', S.room.id);
+
+    if (error) throw error;
+    showToast('Message deleted ♡');
+    await refreshAllData();
+  } catch (error) {
+    errorMessage(error);
+  }
+};
 /* WELLNESS */
 function renderWellness() {
   const w = S.wellness[0] || {};
