@@ -946,6 +946,15 @@ quranVerses[((utcDay % quranVerses.length) + quranVerses.length) % quranVerses.l
     </button>
   </div>
 ` : ''}
+${unreadMessages.length ? `
+  <div class="card" style="border:2px solid #b58abf;margin:16px 0;padding:18px">
+    <h2>💌 New Message!</h2>
+    <p>You have ${unreadMessages.length} unread message${unreadMessages.length === 1 ? '' : 's'} from your study partner.</p>
+    <button class="btn-primary full-width" onclick="navigateTo('chat')">
+      Open Private Chat
+    </button>
+  </div>
+` : ''}
     ${card('Daily Motivation ♡', `
      <p style="font-size:1.08rem;line-height:1.7;margin:8px 0">${esc(quote)}</p>
      <p class="muted-text">One small step today brings you closer to your white coat. ✨</p>
