@@ -574,7 +574,9 @@ window.markAnnouncementsAsRead = async function () {
       r.user_id === S.user.id
     )
   );
-
+ const unreadMessages = S.messages.filter(m =>
+  m.sender_id !== S.me.id &&!m.is_read
+);
   if (!unread.length) return;
 
   const rows = unread.map(a => ({
