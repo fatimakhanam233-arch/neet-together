@@ -1071,7 +1071,25 @@ function renderTimetable() {
         </div>
       </div>
     `).join('') : emptyState('No classes added for this day.'))}
+    ${card('📚 Daily Study Reminders', `
+    <h3>🌅 Morning</h3>
+    <p>8:15 AM — Get ready for class</p>
+    <p>8:35 AM — Join NEET class on time</p>
+    <p>8:45 AM – 2:45 PM — NEET classes</p>
 
+    <h3>🏋️ Evening</h3>
+    <p>4:00 PM – 5:00 PM — Gym</p>
+    <p>5:15 PM — Self-study</p>
+    <p>7:30 PM — Revision</p>
+    <p>9:00 PM — Check daily study progress</p>
+
+    <hr>
+    <h3>📝 Sunday Test Preparation</h3>
+    <p>Saturday, 8:00 PM — Revise the test syllabus.</p>
+    <p>Sunday, 8:00 AM — Wake up and prepare.</p>
+    <p>Sunday, 9:00 AM — Check PW test timing.</p>
+    <p>class="muted-text">These are dashboard reminders, not timed phone notifications.</p>
+`)}
     ${card('Add Class', `
       <form onsubmit="addScheduleSlot(event)">
         <label>Class name<input id="sch-title" required></label>
