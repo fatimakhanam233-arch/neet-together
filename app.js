@@ -491,7 +491,8 @@ async function refreshAllData() {
 
   const [
     profiles, schedules, attendance, tasks, chapters,
-    progress, tests, focus, messages, wellness, announcements
+    progress, tests, focus, messages, wellness, announcements,
+    announcementReads
   ] = requests;
 
   const tableNames = [
@@ -505,7 +506,8 @@ async function refreshAllData() {
   'focus_sessions',
   'messages',
   'daily_wellness',
-  'announcements'
+  'announcements',
+  'announcement_reads'
 ];
 
 for (let i = 0; i < requests.length; i++) {
@@ -844,7 +846,13 @@ function renderDashboard() {
     'Small steps every day bring you closer to your dream ♡'
   ];
   const quote = quoteList[new Date().getDate() % quoteList.length];
-
+  const newAnnouncements = S.announcements.filter(a =>
+  a.author_id !== S.me.id &&
+  !S.announcementReads.some(r =>
+    r.announcement_id === a.id &&
+    r.user_id === S.me.id
+  )
+);
 const quranVerses = [
   {
    arabic: 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا',
@@ -903,6 +911,25 @@ quranVerses[((utcDay % quranVerses.length) + quranVerses.length) % quranVerses.l
   return `
 
 <h1 class="serif-title">Welcome, ${esc(profileName(S.me))} ♡</h1>
+    ${newAnnouncements.length ? `
+  <div class="card" style="border:2px solid #b58abf;margin:16px 0;padding:18px">
+    <h2>📢 New Announcement!</h2>
+    <p>You have a new announcement from your study partner.</p>
+    ${newAnnouncements.map(a => `
+      <div class="sub-card" style="margin:10px 0">
+        <strong>${esc(a.title)}</strong>
+        <p>${esc(a.content)}</p>
+        <small class="muted-text">
+          ${new Date(a.created_at).toLocaleString()}
+        </small>
+      </div>
+    `).join('')}
+    <button class="btn-primary full-width"
+      onclick="navigateTo('announcements')">
+      View Announcement
+    </button>
+  </div>
+` : ''}
     ${card('Daily Motivation ♡', `
      <p style="font-size:1.08rem;line-height:1.7;margin:8px 0">${esc(quote)}</p>
      <p class="muted-text">One small step today brings you closer to your white coat. ✨</p>
