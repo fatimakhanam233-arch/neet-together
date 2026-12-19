@@ -449,7 +449,16 @@ if (
 
     return true;
   }
-
+  window.enablePushNotifications = async function () {
+  try {
+    await subscribeForPush();
+    alert("Notifications are enabled on this device! 📢");
+    location.reload();
+  } catch (error) {
+    console.error("Push setup error:", error);
+    alert("Could not enable notifications: " + error.message);
+  }
+};
   const previousEnable = window.enableSalahNotifications;
 
   window.enableSalahNotifications = async function () {
