@@ -911,6 +911,20 @@ quranVerses[((utcDay % quranVerses.length) + quranVerses.length) % quranVerses.l
   return `
 
 <h1 class="serif-title">Welcome, ${esc(profileName(S.me))} ♡</h1>
+
+   ${('Notification' in window && Notification.permission !== 'granted') ? `
+    <section class="card" style="border:2px solid #b58abf;margin:16px 0">
+    <h2>🔔 Turn on notifications</h2>
+    <p>Enable notifications to receive new announcements from your study partner, even when NEET Together is closed.</p>
+    <button class="btn-primary full-width"
+      onclick="enablePushNotifications()">
+      Enable Notifications
+    </button>
+    ${Notification.permission === 'denied'
+      ? '<p class="muted-text">Notifications are blocked. Please allow them in your iPhone settings.</p>'
+      : ''}
+  </section>
+` : ''}
     ${newAnnouncements.length ? `
   <div class="card" style="border:2px solid #b58abf;margin:16px 0;padding:18px">
     <h2>📢 New Announcement!</h2>
