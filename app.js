@@ -1090,7 +1090,7 @@ ${card('⏰ Study Reminder Schedule', `
     <div class="flex-between sub-card" style="margin:8px 0">
       <span><b>${r[0]}</b> — ${r[1]}</span>
       <input type="checkbox"
-        checked="${localStorage.getItem('studyReminder' + i) !== 'false'}"
+        ${localStorage.getItem('studyReminder' + i) !== 'false' ? 'checked' : ''}
         onchange="localStorage.setItem('studyReminder${i}', this.checked)">
     </div>
   `).join('')}
