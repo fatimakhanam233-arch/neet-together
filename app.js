@@ -1633,6 +1633,14 @@ function renderChat() {
           <div class="sub-card" style="margin:8px 0;${m.sender_id === S.me.id ? 'margin-left:12%;' : 'margin-right:12%;'}">
             <strong>${m.sender_id === S.me.id ? 'You' : esc(profileName(S.partner))}</strong>
             <p>${esc(m.content)}</p>
+${m.sender_id === S.me.id ? `
+  <div class="flex-row" style="gap:8px">
+    <button class="btn-secondary" type="button"
+      onclick="editChatMessage('${m.id}')">✏️ Edit</button>
+    <button class="btn-danger-ghost" type="button"
+      onclick="deleteChatMessage('${m.id}')">🗑️ Delete</button>
+  </div>
+` : ''}
             <p class="muted-text">${new Date(m.created_at).toLocaleString()}${m.sender_id === S.me.id ? (m.is_read ? ' · ✓✓ Seen' : ' · ✓ Sent') : ''}</p>
           </div>
         `).join('') : emptyState('Send your first message ♡')}
